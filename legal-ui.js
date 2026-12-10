@@ -4,7 +4,7 @@ let legalRevealedCpf = false;
 let legalEditingNote = null;
 let legalDashboardScroll = 0;
 
-const legalOriginal = { openModal, tabResumoEdit };
+const legalOriginal = { openModal, tabResumoEdit, leaveApp };
 
 function legalIcon(name) {
   return `<i data-lucide="${name}" aria-hidden="true"></i>`;
@@ -366,9 +366,89 @@ function openLegalModal(column = 'em_analise') {
   requestAnimationFrame(() => document.getElementById('f-name').focus());
 }
 
+function legalUpdateAuthGreeting() {
+  const date = new Date();
+  const timeZone = 'America/Sao_Paulo';
+  const hour = Number(new Intl.DateTimeFormat('pt-BR', { timeZone, hour: 'numeric', hourCycle: 'h23' }).format(date));
+  document.getElementById('auth-greeting').textContent = hour >= 5 && hour < 12 ? 'Bom dia!' : hour >= 12 && hour < 18 ? 'Boa tarde!' : 'Boa noite!';
+  const dateLabel = date.toLocaleDateString('pt-BR', { timeZone, weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('auth-date').textContent = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
+}
+
+function legalSetPasswordVisibility(visible) {
+  document.getElementById('auth-password').type = visible ? 'text' : 'password';
+  const button = document.getElementById('auth-password-toggle');
+  const label = visible ? 'Ocultar senha' : 'Mostrar senha';
+  button.setAttribute('aria-pressed', String(visible));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.innerHTML = legalIcon(visible ? 'eye-off' : 'eye');
+  legalRefreshIcons();
+}
+
+function legalTogglePasswordVisibility() {
+  legalSetPasswordVisibility(document.getElementById('auth-password').type === 'password');
+}
+
+function legalRememberEmail() {
+  const rememberEmail = document.getElementById('auth-remember').checked;
+  const input = document.getElementById('auth-email');
+  const email = rememberEmail && input.validity.valid ? input.value.trim().toLowerCase() : '';
+  try { localStorage.setItem('legal-login-preferences', JSON.stringify({ rememberEmail, email })); } catch (error) {}
+}
+
+function legalSetAuthNotice(message) {
+  const notice = document.getElementById('auth-notice');
+  notice.textContent = message;
+  notice.classList.toggle('on', Boolean(message));
+}
+
+function legalLogin(event) {
+  legalRememberEmail();
+  legalSetAuthNotice('');
+  login(event);
+}
+
+async function legalRequestPasswordReset() {
+  const emailInput = document.getElementById('auth-email');
+  if (!emailInput.reportValidity()) return;
+  if (!auth) return setAuthError('Não foi possível conectar. Recarregue a página e tente novamente.');
+  const button = document.getElementById('auth-recovery');
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = 'Enviando...';
+  setAuthError('');
+  legalSetAuthNotice('');
+  const confirmation = 'Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.';
+  try {
+    await auth.sendPasswordResetEmail(emailInput.value.trim().toLowerCase());
+    legalSetAuthNotice(confirmation);
+  } catch (error) {
+    if (['auth/user-not-found', 'auth/user-disabled'].includes(error.code)) legalSetAuthNotice(confirmation);
+    else setAuthError(error.code === 'auth/too-many-requests' ? 'Muitas tentativas. Aguarde um pouco e tente novamente.' : 'Não foi possível enviar o link. Verifique a conexão e tente novamente.');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Esqueci a senha';
+  }
+}
+
+function legalInitializeAuth() {
+  legalUpdateAuthGreeting();
+  try {
+    const preferences = JSON.parse(localStorage.getItem('legal-login-preferences') || 'null');
+    if (preferences && typeof preferences.rememberEmail === 'boolean') {
+      document.getElementById('auth-remember').checked = preferences.rememberEmail;
+      if (preferences.rememberEmail && typeof preferences.email === 'string') document.getElementById('auth-email').value = preferences.email;
+    }
+  } catch (error) {}
+  legalSetPasswordVisibility(false);
+  document.addEventListener('visibilitychange', legalUpdateAuthGreeting);
+  window.addEventListener('focus', legalUpdateAuthGreeting);
+  setInterval(() => { if (document.body.classList.contains('auth-locked')) legalUpdateAuthGreeting(); }, 60000);
+}
+
 function initializeLegalLayout() {
-  document.querySelector('.auth-mark').innerHTML = legalIcon('scale');
-  document.querySelector('.auth-help').textContent = 'Acesso restrito aos usuários autorizados.';
+  legalInitializeAuth();
   document.querySelector('.sidebar').remove();
   document.body.classList.remove('sidebar-collapsed');
   document.querySelector('.topbar').outerHTML = `<header class="legal-header">
@@ -424,6 +504,14 @@ renderPanelSub = renderLegalClientHeader;
 renderPanelBody = renderLegalClientBody;
 switchTab = element => legalGoTo(element.dataset.tab);
 openModal = openLegalModal;
+leaveApp = () => {
+  legalOriginal.leaveApp();
+  if (!document.getElementById('auth-remember').checked) document.getElementById('auth-email').value = '';
+  document.getElementById('auth-password').value = '';
+  legalSetPasswordVisibility(false);
+  legalSetAuthNotice('');
+  legalUpdateAuthGreeting();
+};
 updateCounts = () => {};
 updateWorkspaceTitle = () => {};
 setSyncStatus = status => {

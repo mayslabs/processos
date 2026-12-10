@@ -72,9 +72,13 @@ O arquivo `tests/legal-ui.test.cjs` usa Playwright e Chrome. Ele executa somente
 
 Com Playwright instalado no ambiente Node, execute `node tests/legal-ui.test.cjs`. A variavel opcional `CHROME_PATH` permite escolher o navegador. As capturas ficam em `legal-redesign-qa` na pasta temporaria do computador.
 
+Execute tambem `node tests/legal-login.test.cjs` para verificar o layout do login, mostrar/ocultar senha, lembrar e-mail e recuperacao de senha. O teste simula o Firebase e nao envia e-mails reais. As capturas ficam em `legal-login-qa` na pasta temporaria.
+
 ## Login e permissoes
 
 O login usa Firebase Authentication com e-mail e senha.
+
+"Lembrar de mim" guarda somente o e-mail no navegador. A senha nao e salva pelo site e a sessao continua limitada ao navegador atual. "Esqueci a senha" usa o envio de redefinicao do Firebase para o e-mail informado.
 
 Importante: a senha nunca aparece no Firebase depois que o usuario e criado. Se esquecer a senha, use redefinicao de senha ou crie um novo usuario.
 
