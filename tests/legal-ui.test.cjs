@@ -35,14 +35,15 @@ const server=http.createServer((request,response)=>{
   currentUser={uid:'qa'};fbReady=false;
   const finance=normalizeFinance({expectations:[{id:'exp',estimatedClientReceipt:'R$ 20.000,00',feePercent:'40%',mySharePercent:'50%',description:'Expectativa'}],expectationsLocked:true,installments:[
    {id:'p1',description:'Parcela 1/12',clientAmount:'R$ 1.621,00',expectedDate:'2026-10-05',feePercent:'40%',mySharePercent:'50%',clientReceived:true,feeReceived:true,myShareReceived:true},
-   {id:'p2',description:'Parcela 2/12',clientAmount:'R$ 1.621,00',expectedDate:'2026-11-05',feePercent:'40%',mySharePercent:'50%',clientReceived:true},
+   {id:'p2',description:'Honorários das parcelas 3 e 4',clientAmount:'R$ 3.242,00',expectedDate:'2026-12-05',feePercent:'40%',mySharePercent:'50%',clientReceived:true},
    {id:'p3',description:'Parcela 3/12',clientAmount:'R$ 1.621,00',expectedDate:'2026-12-03',feePercent:'40%',mySharePercent:'50%'},
-   {id:'p4',description:'Parcela 4/12',clientAmount:'R$ 1.621,00',expectedDate:'2027-01-05',feePercent:'40%',mySharePercent:'50%'},
+   {id:'p4',description:'Parcela 6/12',clientAmount:'R$ 1.621,00',expectedDate:'2027-01-03',feePercent:'40%',mySharePercent:'50%'},
+   {id:'p5',description:'Parcela 7/12',clientAmount:'R$ 1.621,00',expectedDate:'2027-02-03',feePercent:'40%',mySharePercent:'50%'},
   ],installmentsLocked:true},{});
   clients=[
    normalizeClient(mkClient({id:'qa1',name:'Gabriel Henrique Rocha Prado',benefitType:'BPC - Deficiência',via:'Judicial',column:'aguardando_pagamento',summary:'BPC à pessoa com deficiência. Acompanhamento médico contínuo. O benefício foi implantado e o caso segue na fase de pagamento.',processNumber:'0000000-00.2026.4.05.0000',tribunal:'TRF5',opposingParty:'INSS',credentials:{cpf:'000.000.000-00',phone:'63999990000'},legalRepresentative:'Representante de exemplo',finance,tags:[{id:'t1',label:'Cumprimento de sentença',color:'#C4B5FD'}],tasks:[mkTask('Cobrar honorários das parcelas anteriores','2026-12-05'),mkTask('Confirmar recebimento da próxima parcela','2026-12-12')]})),
-   normalizeClient(mkClient({id:'qa2',name:'Davi Lucas Moreira Nunes',benefitType:'BPC - Deficiência',via:'Judicial',column:'processo_judicial',tags:[{id:'t2',label:'Aguardando decisão',color:'#93C5FD'}],tasks:[mkTask('Anexar novos documentos médicos','2026-12-03')]})),
-   normalizeClient(mkClient({id:'qa3',name:'Larissa Campos Teixeira',benefitType:'Salário-maternidade rural',via:'Judicial',column:'processo_judicial',tags:[{id:'t3',label:'Aguardando audiência',color:'#FCD34D'}],tasks:[mkTask('Audiência de instrução','2026-12-14',false,'hearing','15:00')]})),
+   normalizeClient(mkClient({id:'qa2',name:'Davi Lucas Moreira Nunes',benefitType:'BPC - Deficiência',via:'Judicial',column:'processo_judicial',tags:[{id:'t2',label:'Aguardando decisão',color:'#93C5FD'}],tasks:[mkTask('Anexar novos documentos médicos','2026-12-03'),mkTask('Manifestar nos autos','2026-12-04',false,'process_deadline')]})),
+   normalizeClient(mkClient({id:'qa3',name:'Larissa Campos Teixeira',benefitType:'Salário-maternidade rural',via:'Judicial',column:'processo_judicial',tags:[{id:'t3',label:'Aguardando audiência',color:'#FCD34D'}],tasks:[mkTask('Audiência de instrução','2026-12-15',false,'hearing','14:00')]})),
    normalizeClient(mkClient({id:'qa4',name:'Valéria Nunes Coutinho',benefitType:'Salário-maternidade urbano',column:'finalizado',tags:[{id:'t4',label:'Contato perdido',color:'#FCA5A5'}]})),
    normalizeClient(mkClient({id:'qa5',name:'Ernesto Alves Barreto',benefitType:'Auxílio-acidente',column:'finalizado',tags:[{id:'t5',label:'Concluído',color:'#86EFAC'}]})),
   ];
@@ -56,10 +57,31 @@ const server=http.createServer((request,response)=>{
  assert.ok(await page.evaluate(()=>document.fonts.check('400 12px Poppins')));
  assert.deepEqual(await page.evaluate(()=>{
   const size=selector=>parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
-  return {card:size('.legal-card h4'),benefit:size('.legal-card>p'),financeLabel:size('.legal-money-grid span'),financeDetails:size('.legal-finance-alert p'),myShare:size('.legal-my-share')};
- }),{card:14,benefit:12,financeLabel:13,financeDetails:12,myShare:12});
+  return {card:size('.legal-card h4'),benefit:size('.legal-card>p'),financeLabel:size('.legal-money-grid span'),financeDetails:size('.legal-payment-copy p'),myShare:size('.legal-my-share')};
+ }),{card:14,benefit:12,financeLabel:13,financeDetails:14,myShare:12});
  assert.equal(await page.locator('.legal-card h4').first().evaluate(element=>getComputedStyle(element).fontWeight),'500');
  assert.equal(await page.locator('.legal-header .lucide').count()>0,true);
+ assert.equal(await page.locator('.legal-task-list>.legal-task-row').count(),5);
+ assert.equal(await page.locator('#legal-tasks-overview .legal-section-head span').textContent(),'5 em aberto · 3 atrasadas');
+ assert.deepEqual(await page.locator('.legal-task-list .legal-task-category').allTextContents(),['Documentos','Prazo processual','Financeiro','Financeiro','Audiência']);
+ assert.equal(await page.locator('.legal-task-schedule time').last().textContent(),'15/12 · 14h00');
+ assert.deepEqual(await page.locator('.legal-payment-row').evaluateAll(rows=>rows.map(row=>row.dataset.payment)),['p4','p5','p2','p3']);
+ assert.equal(await page.locator('#legal-home-finance-summary').getAttribute('open'),null);
+ assert.deepEqual(await page.evaluate(()=>{
+  const client=normalizeClient(mkClient({name:'Valores QA',finance:{installments:[
+   {id:'full-future',clientAmount:'R$ 1.000,00',feeMode:'full',expectedDate:'2027-01-03'},
+   {id:'zero-fee',clientAmount:'R$ 1.000,00',feePercent:'0%',expectedDate:'2027-01-03'},
+   {id:'full-late',clientAmount:'R$ 500,00',feeMode:'full',expectedDate:'2026-12-01'},
+   {id:'share',clientAmount:'R$ 1.000,00',feePercent:'25%',mySharePercent:'40%',feeReceived:true},
+   {id:'done',clientAmount:'R$ 1.000,00',myShareReceived:true},
+  ]}}));
+  return legalPaymentItems([client]).map(item=>({id:item.installment.id,amount:item.amount,tone:item.tone}));
+ }),[{id:'full-future',amount:1000,tone:'scheduled'},{id:'full-late',amount:500,tone:'late'},{id:'share',amount:100,tone:'share'}]);
+ assert.deepEqual(await page.evaluate(()=>[
+  legalTaskCategory(mkTask('Despachar com juiz')),
+  legalTaskCategory(mkTask('Perícia INSS','2026-12-20',false,'expertise')),
+  legalTaskCategory(mkTask('Juntar documentos','2026-12-20',false,'process_deadline')),
+ ]),['task','expertise','deadline']);
  assert.deepEqual(await page.evaluate(()=>{
    const list=legalTaskItems([normalizeClient(mkClient({name:'Ordem teste',tasks:[mkTask('Pagamento atrasado','2026-12-01',false,'payment_deadline'),mkTask('Tarefa futura','2026-12-15'),mkTask('Audiência vencida','2026-12-02',false,'hearing')]}))]);
    return list.map(t=>t.description);
@@ -68,7 +90,33 @@ const server=http.createServer((request,response)=>{
  assert.equal(await page.locator('.legal-card').count(),1);
  await page.locator('#search-input').fill('');
  await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'dashboard-desktop.png'),fullPage:true});
+ await page.setViewportSize({width:1501,height:1000});
+ await page.locator('.legal-overview').screenshot({path:path.join(output,'overview-desktop.png')});
+ await page.setViewportSize({width:1920,height:1100});
  console.log('Dashboard',await page.locator('.legal-card').count(),await page.locator('.legal-header').boundingBox());
+ for(const [partId,action,field] of [['p2','Registrar','feeReceived'],['p3','Confirmar','clientReceived']]){
+  const before=await page.evaluate(()=>JSON.stringify(clients.find(client=>client.id==='qa1').finance.installments));
+  await page.locator(`[data-payment="${partId}"]`).getByRole('button',{name:action,exact:true}).click();
+  assert.equal(await page.locator('#panel-name').textContent(),'Gabriel Henrique Rocha Prado');
+  assert.equal(await page.locator(`[data-installment="${partId}"] [data-finance-field="${field}"]`).isEnabled(),true);
+  assert.equal(await page.evaluate(()=>JSON.stringify(clients.find(client=>client.id==='qa1').finance.installments)),before);
+  await page.getByRole('button',{name:'Salvar parcelas',exact:true}).click();
+  await page.getByRole('button',{name:'Voltar ao quadro',exact:true}).click();
+ }
+ await page.evaluate(()=>{globalTasks=[mkGlobalTask('Tarefa geral QA','2026-12-30')];renderBoard()});
+ await page.getByRole('button',{name:'Ver todas as 6 tarefas',exact:true}).click();
+ assert.equal(await page.locator('.legal-task-list>.legal-task-row').count(),6);
+ await page.getByRole('checkbox',{name:'Concluir Tarefa geral QA',exact:true}).click();
+ assert.equal(await page.evaluate(()=>globalTasks[0].done),true);
+ assert.equal(await page.locator('.legal-task-list>.legal-task-row').count(),5);
+ await page.evaluate(()=>{
+  const client=clients.find(client=>client.id==='qa1');
+  client.finance.installments.push({...client.finance.installments[4],id:'extra-payment',expectedDate:'2027-03-03'});
+  renderBoard();
+ });
+ await page.getByRole('button',{name:'Ver todos os 5 pagamentos',exact:true}).click();
+ assert.equal(await page.locator('.legal-payment-row').count(),5);
+ await page.evaluate(()=>{clients.find(client=>client.id==='qa1').finance.installments=clients.find(client=>client.id==='qa1').finance.installments.filter(part=>part.id!=='extra-payment');legalExpandedPayments=false;renderBoard()});
  await page.locator('#card-qa1').click();
  assert.deepEqual(await page.locator('#legal-client-activity').evaluate(section=>({
   parent:section.parentElement.className,
@@ -168,7 +216,8 @@ const server=http.createServer((request,response)=>{
    const brand=document.querySelector('.legal-brand').getBoundingClientRect(),workspace=document.querySelector('.workspace-switcher').getBoundingClientRect();
    return brand.right<=workspace.left;
   }),true,'Header labels overlap at '+width);
-  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.legal-finance-alert button')].every(element=>element.scrollWidth<=element.clientWidth+1)),true,'Financial action text clipped at '+width);
+  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.legal-payment-row button')].every(element=>element.scrollWidth<=element.clientWidth+1)),true,'Financial action text clipped at '+width);
+  assert.equal(await page.locator('.legal-overview').evaluate(element=>element.scrollWidth<=element.clientWidth+1),true,'Overview overflow at '+width);
  }
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'dashboard-mobile.png'),fullPage:true});
@@ -202,6 +251,12 @@ const server=http.createServer((request,response)=>{
  assert.equal(await page.locator('.legal-client-heading-actions').isVisible(),false);
  assert.equal(await page.locator('.task-radio:not(:disabled)').count(),0);
  assert.equal(await page.locator('.legal-finance-editor input:not(:disabled)').count(),0);
+ assert.equal(await page.evaluate(()=>{
+  const client=clients.find(client=>client.id==='qa1');
+  const before=JSON.stringify(client.finance);
+  legalReviewPayment('qa1','p2');
+  return JSON.stringify(client.finance)===before;
+ }),true,'Read-only payment review must not change financial data');
  await page.evaluate(async()=>{
   const saved=JSON.stringify({schemaVersion:DATA_SCHEMA_VERSION,clients,globalTags,globalTasks});
   loadUserProfile=async()=>({name:'Mayssa QA',email:'qa@example.test',role:'admin',workspaces:['leticia','pessoal']});

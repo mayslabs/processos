@@ -1,4 +1,6 @@
 let legalExpandedTasks = false;
+let legalExpandedPayments = false;
+let legalFinanceSummaryOpen = false;
 let legalExpandedFinalized = false;
 let legalRevealedCpf = false;
 let legalEditingNote = null;
@@ -82,20 +84,88 @@ function legalFinanceAlerts(list, limit = 3) {
 function legalTaskOverview(list) {
   const tasks = legalTaskItems(list);
   const overdue = tasks.filter(task => task.deadline && isPastDate(task.deadline)).length;
-  const visible = legalExpandedTasks ? tasks : tasks.slice(0, 4);
+  const visible = legalExpandedTasks ? tasks : tasks.slice(0, 5);
+  const categories = ['documents', 'deadline', 'hearing', 'finance'];
+  tasks.forEach(task => { const category = legalTaskCategory(task); if (!categories.includes(category)) categories.push(category); });
   return `<div class="legal-section-head"><div><h2>Tarefas</h2><span>${tasks.length} em aberto${overdue ? ` · ${overdue} atrasadas` : ''}</span></div>
     <button class="legal-button ghost" onclick="legalOpenTaskChooser()">${legalIcon('plus')}Nova tarefa</button></div>
+    <div class="legal-task-legend" aria-label="Tipos de tarefa">${categories.map(category => `<span class="legal-task-theme category-${category}"><span></span>${LEGAL_TASK_CATEGORY_LABELS[category]}</span>`).join('')}</div>
     <ul class="legal-task-list">${visible.map(task => {
       const due = legalRelativeDate(task.deadline);
-      return `<li class="legal-task-row">
+      const category = legalTaskCategory(task);
+      const dateLabel = task.deadline ? fmtDate(task.deadline).slice(0, 5) + (task.time ? ` · ${task.time.replace(':', 'h')}` : '') : 'Sem prazo';
+      const openTask = task.clientId ? `openPanel('${task.clientId}');legalGoTo('tarefas')` : 'legalOpenTaskChooser()';
+      return `<li class="legal-task-row legal-task-theme category-${category}">
         <input type="checkbox" aria-label="Concluir ${esc(task.description)}" onchange="legalCompleteTask('${task.clientId || ''}','${task.id}')" ${canEdit() ? '' : 'disabled'}>
-        <div class="legal-task-text"><strong>${esc(task.description)}</strong>
-          <button class="legal-text-button" onclick="${task.clientId ? `openPanel('${task.clientId}');legalGoTo('tarefas')` : `legalOpenTaskChooser()`}">${esc(task.clientName || 'Tarefa')} <span class="legal-task-kind ${taskKindValue(task)}">${taskKindLabel(task)}</span></button>
+        <span class="legal-task-stripe" aria-hidden="true"></span>
+        <div class="legal-task-text"><button class="legal-task-open" onclick="${openTask}"><strong>${esc(task.description)}</strong></button>
+          <div class="legal-task-meta"><span class="legal-task-category">${LEGAL_TASK_CATEGORY_LABELS[category]}</span>${task.clientId ? `<button class="legal-task-client" onclick="${openTask}">${esc(task.clientName)}</button>` : '<span class="legal-task-client">Sem cliente</span>'}</div>
           ${task.waitingExternal ? `<span class="legal-waiting">Aguardando ${esc(waitingOnLabel(task.waitingOn))}</span>` : ''}
-        </div><span class="legal-due ${due.tone}">${esc(due.label)}${task.time ? `<small>${esc(task.time)}</small>` : ''}</span>
+        </div><div class="legal-task-schedule"><time ${task.deadline ? `datetime="${task.deadline}"` : ''} title="${task.waitingExternal ? 'Data de acompanhamento' : 'Prazo'}">${esc(dateLabel)}</time>${task.deadline ? `<span class="legal-due-pill ${due.tone}">${esc(due.label)}</span>` : ''}</div>
       </li>`;
     }).join('') || '<li class="legal-empty">Nenhuma tarefa pendente.</li>'}</ul>
-    ${tasks.length > 4 ? `<button class="legal-button ghost legal-show-more" onclick="legalExpandedTasks=!legalExpandedTasks;renderBoard()">${legalExpandedTasks ? 'Mostrar menos' : `Ver todas as ${tasks.length} tarefas`}${legalIcon(legalExpandedTasks ? 'chevron-up' : 'chevron-down')}</button>` : ''}`;
+    ${tasks.length > 5 ? `<button class="legal-button ghost legal-show-more" onclick="legalExpandedTasks=!legalExpandedTasks;renderBoard()">${legalExpandedTasks ? 'Mostrar menos' : `Ver todas as ${tasks.length} tarefas`}${legalIcon(legalExpandedTasks ? 'chevron-up' : 'chevron-down')}</button>` : ''}`;
+}
+
+const LEGAL_TASK_CATEGORY_LABELS = { documents: 'Documentos', deadline: 'Prazo processual', hearing: 'Audiência', finance: 'Financeiro', expertise: 'Perícia', task: 'Tarefa' };
+
+function legalTaskCategory(task) {
+  const byKind = { process_deadline: 'deadline', payment_deadline: 'finance', hearing: 'hearing', expertise: 'expertise' };
+  if (byKind[taskKindValue(task)]) return byKind[taskKindValue(task)];
+  const description = tagKey(task.description);
+  if (/honorario|pagamento|parcela|cobranca|repasse/.test(description)) return 'finance';
+  if (task.waitingOn === 'documents' || /document|laudo|atestado|procuracao|contrato/.test(description)) return 'documents';
+  return 'task';
+}
+
+function legalPaymentItems(list = clients) {
+  return getFinanceAlerts(list).map(item => {
+    const part = item.installment;
+    const amounts = calculateFinanceAmounts(part.clientAmount, part.feeMode, part.feePercent, part.mySharePercent);
+    return { ...item, amount: item.tone === 'share' ? amounts.mine : amounts.fee };
+  }).filter(item => item.amount > 0);
+}
+
+function legalPaymentDate(date) {
+  if (!date) return '<span class="legal-payment-calendar undated">Sem<br>data</span>';
+  const value = new Date(`${date}T12:00:00`);
+  const month = value.toLocaleDateString('pt-BR', { month: 'short' }).replace(/\.$/, '');
+  return `<time class="legal-payment-calendar" datetime="${date}" title="${fmtDate(date)}"><strong>${date.slice(-2)}</strong><span>${month}</span></time>`;
+}
+
+function legalPaymentOverview(list) {
+  const payments = legalPaymentItems(list);
+  const visible = legalExpandedPayments ? payments : payments.slice(0, 4);
+  return `<div class="legal-section-head"><div><h2>Próximos pagamentos</h2><span>Honorários a receber</span></div></div>
+    <ul class="legal-payment-list">${visible.map(item => {
+      const part = item.installment;
+      const status = { charge: ['A cobrar', 'Registrar'], late: ['A confirmar', 'Confirmar'], share: ['Minha parte', 'Registrar'] }[item.tone];
+      const due = legalRelativeDate(item.date);
+      const label = status ? status[0] : due.label;
+      const full = normalizeFeeMode(part.feeMode) === FEE_MODE_FULL;
+      const detail = item.tone === 'late' ? (full ? 'confirmar recebimento integral' : 'confirmar se o cliente recebeu') : item.tone === 'share' ? 'minha parte a receber' : '';
+      return `<li class="legal-payment-row" data-payment="${esc(part.id)}" data-client="${esc(item.clientId)}">
+        ${legalPaymentDate(item.date)}
+        <div class="legal-payment-copy"><button class="legal-payment-client" onclick="legalOpenFinance('${item.clientId}','${part.id}')">${esc(item.clientName)}</button><p>${esc(part.description || 'Parcela')}${detail ? ` · ${detail}` : ''}</p></div>
+        <div class="legal-payment-value"><strong>${formatMoneyValue(item.amount)}</strong><span class="legal-payment-badge ${item.tone}">${esc(label)}</span></div>
+        ${status ? `<button class="legal-button secondary legal-payment-action" onclick="legalReviewPayment('${item.clientId}','${part.id}')" title="${item.tone === 'share' ? 'Conferir o recebimento da minha parte' : item.tone === 'charge' ? 'Registrar os honorários recebidos' : 'Conferir o recebimento da parcela'}">${canEdit() ? status[1] : 'Ver'}</button>` : ''}
+      </li>`;
+    }).join('') || '<li class="legal-empty">Nenhum pagamento pendente.</li>'}</ul>
+    ${payments.length > 4 ? `<button class="legal-button ghost legal-show-more" onclick="legalExpandedPayments=!legalExpandedPayments;renderBoard()">${legalExpandedPayments ? 'Mostrar menos' : `Ver todos os ${payments.length} pagamentos`}${legalIcon(legalExpandedPayments ? 'chevron-up' : 'chevron-down')}</button>` : ''}
+    <details class="legal-overview-finance-summary" id="legal-home-finance-summary" ${legalFinanceSummaryOpen ? 'open' : ''} ontoggle="legalFinanceSummaryOpen=this.open"><summary>Resumo financeiro${legalIcon('chevron-down')}</summary>${legalFinanceSummary(list, true)}</details>`;
+}
+
+function legalReviewPayment(clientId, installmentId) {
+  legalOpenFinance(clientId, installmentId);
+  const client = clients.find(item => item.id === clientId);
+  const part = client?.finance?.installments.find(item => item.id === installmentId);
+  if (!part || !canEdit()) return;
+  if (client.finance.installmentsLocked) editFinanceInstallments(clientId);
+  const status = financeInstallmentStatus(part).key;
+  const field = status === 'share' ? 'myShareReceived' : status === 'charge' || normalizeFeeMode(part.feeMode) === FEE_MODE_FULL ? 'feeReceived' : 'clientReceived';
+  const row = document.querySelector(`[data-installment="${CSS.escape(installmentId)}"]`);
+  row?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  row?.querySelector(`[data-finance-field="${field}"]`)?.focus({ preventScroll: true });
 }
 
 function legalCompleteTask(clientId, taskId) {
@@ -128,7 +198,7 @@ function renderLegalBoard() {
     </section>`;
   }).join('');
   document.getElementById('legal-tasks-overview').innerHTML = legalTaskOverview(list);
-  document.getElementById('legal-finance-overview').innerHTML = `<div class="legal-section-head"><h2>Financeiro</h2></div>${legalFinanceSummary(list, true)}<div class="legal-finance-alerts">${legalFinanceAlerts(list, 2)}</div>`;
+  document.getElementById('legal-finance-overview').innerHTML = legalPaymentOverview(list);
   const finished = clients.filter(client => client.column === 'finalizado').length;
   document.getElementById('legal-client-subtitle').textContent = `${clients.length} clientes · ${clients.length - finished} em andamento · ${finished} finalizados`;
   document.getElementById('legal-current-date').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

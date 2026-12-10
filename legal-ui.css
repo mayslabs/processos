@@ -95,10 +95,16 @@ body.legal-redesign{--primary:#4f46e5;--text:#101828;--muted:#667085;--border:#e
 .legal-redesign #page-kanban{display:block!important;max-width:1920px;padding:28px 32px 40px;margin:0 auto;overflow:visible!important}
 .legal-redesign.legal-client-open #page-kanban{display:none!important}
 .legal-page-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}
-.legal-page-heading h1{font-size:24px;line-height:1.4;margin:0 0 3px}
-.legal-page-heading p{color:#667085;font-size:14px}
+.legal-page-heading h1{font-size:32px;line-height:1.3;margin:0 0 4px}
+.legal-page-heading p{color:#667085;font-size:17px}
+#legal-current-date{font-size:16px}
 #legal-current-date{text-transform:capitalize}
-.legal-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-bottom:28px;align-items:start}
+.legal-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-bottom:28px;align-items:stretch}
+.legal-overview>.legal-section{display:flex;flex-direction:column;padding:24px;min-height:420px;border-radius:16px}
+.legal-overview .legal-section-head{min-height:32px;margin-bottom:14px}
+.legal-overview .legal-section-head h2{font-size:18px}
+.legal-overview .legal-section-head span{font-size:15px}
+.legal-overview .legal-section-head>.legal-button{font-size:15px;color:#4338ca;padding-right:0}
 .legal-section{background:#fff;border:1px solid #eaecf0;border-radius:8px;padding:18px 22px;min-width:0}
 .legal-client-shell .legal-section,.legal-finance-editor [data-installment]{scroll-margin-top:96px}
 .legal-section-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:14px}
@@ -107,11 +113,53 @@ body.legal-redesign{--primary:#4f46e5;--text:#101828;--muted:#667085;--border:#e
 .legal-section-head h3{font-size:15px}
 .legal-section-head span{font-size:13px;color:#667085}
 .legal-task-list{list-style:none;padding:0;margin:0}
-.legal-task-row{display:flex;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #f2f4f7}
+.legal-task-row{display:grid;grid-template-columns:20px 5px minmax(0,1fr) max-content;gap:14px;align-items:center;padding:12px 8px;border-top:1px solid #f2f4f7;border-radius:8px}
 .legal-task-row:first-child{border-top:0}
-.legal-task-row>input{width:16px;height:16px;accent-color:#4f46e5;flex:none}
+.legal-task-row>input{width:20px;height:20px;margin:0;accent-color:#4f46e5;flex:none}
 .legal-task-text{flex:1;min-width:0;display:grid;gap:3px}
-.legal-task-text strong{font-size:14px;font-weight:400}
+.legal-overview .legal-task-text strong{font-size:16px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}
+.legal-task-open,.legal-task-client{border:0;background:none;text-align:left;padding:0;color:#101828;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+.legal-task-open:hover,.legal-task-client:hover{text-decoration:underline}
+.legal-task-meta{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-width:0}
+.legal-task-meta .legal-task-client{font-size:15px;color:#667085}
+.legal-task-legend{display:flex;gap:8px 20px;flex-wrap:wrap;margin:0 0 16px;color:#475467;font-size:14px;line-height:1.5}
+.legal-task-legend>span{display:inline-flex;align-items:center;gap:8px}
+.legal-task-legend>span>span{width:10px;height:10px;border-radius:50%;background:var(--task-accent);flex:none}
+.legal-task-theme.category-documents{--task-accent:#ffde68;--task-bg:#fff6c4;--task-ink:#995a00}
+.legal-task-theme.category-deadline{--task-accent:#ffbd96;--task-bg:#ffeadb;--task-ink:#b54708}
+.legal-task-theme.category-hearing{--task-accent:#c2b2ff;--task-bg:#eee8ff;--task-ink:#5930d6}
+.legal-task-theme.category-finance{--task-accent:#8ce0b0;--task-bg:#dcfae6;--task-ink:#067647}
+.legal-task-theme.category-expertise{--task-accent:#84caff;--task-bg:#eaf5ff;--task-ink:#175cd3}
+.legal-task-theme.category-task{--task-accent:#b9c3d3;--task-bg:#f2f4f7;--task-ink:#475467}
+.legal-task-stripe{width:5px;min-height:52px;align-self:stretch;background:var(--task-accent);border-radius:3px}
+.legal-task-category{display:inline-flex;padding:2px 10px;border-radius:999px;background:var(--task-bg);color:var(--task-ink);font-size:13px;line-height:1.5;max-width:100%;overflow-wrap:anywhere}
+.legal-task-schedule{display:grid;justify-items:end;gap:4px;max-width:144px;font-variant-numeric:tabular-nums}
+.legal-task-schedule time{font-size:14px;font-weight:500;line-height:1.5;text-align:right;color:#344054;white-space:nowrap}
+.legal-due-pill{display:inline-flex;padding:2px 10px;border-radius:999px;background:#eff8ff;color:#175cd3;font-size:13px;line-height:1.5;white-space:nowrap}
+.legal-due-pill.late{background:#fff1f3;color:#d92d20}
+.legal-due-pill.today{background:#fffaeb;color:#b54708}
+.legal-task-list .legal-waiting{justify-self:start;border-radius:4px;padding:2px 6px;background:#f4f0ff}
+.legal-payment-list{list-style:none;padding:0;margin:0}
+.legal-payment-row{display:grid;grid-template-columns:56px minmax(0,1fr) max-content 104px;gap:14px;align-items:center;padding:14px 0;border-top:1px solid #f2f4f7;min-width:0}
+.legal-payment-row:first-child{border-top:0}
+.legal-payment-calendar{display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;min-height:52px;padding:5px;background:#f9fafb;border-radius:12px;font-variant-numeric:tabular-nums}
+.legal-payment-calendar strong{font-size:20px;line-height:1.2;font-weight:600;color:#101828}
+.legal-payment-calendar span,.legal-payment-calendar.undated{font-size:13px;line-height:1.3;color:#667085}
+.legal-payment-copy{min-width:0}
+.legal-payment-client{padding:0;border:0;background:none;color:#101828;font-size:16px!important;font-weight:500;text-align:left;line-height:1.5;overflow-wrap:anywhere}
+.legal-payment-client:hover{text-decoration:underline}
+.legal-payment-copy p{font-size:14px;line-height:1.5;color:#667085;margin-top:2px;overflow-wrap:anywhere}
+.legal-payment-value{display:grid;gap:4px;justify-items:end;font-variant-numeric:tabular-nums;min-width:0}
+.legal-payment-value>strong{font-size:16px;line-height:1.5;font-weight:600;color:#101828;white-space:nowrap}
+.legal-payment-badge{display:inline-flex;justify-content:center;padding:2px 10px;border-radius:999px;font-size:13px;line-height:1.5;background:#f2f4f7;color:#475467;max-width:100%;text-align:center}
+.legal-payment-badge.charge{background:#fffaeb;color:#b54708}
+.legal-payment-badge.late,.legal-payment-badge.upcoming{background:#eff8ff;color:#175cd3}
+.legal-payment-badge.share{background:#f4f0ff;color:#6941c6}
+.legal-payment-action{width:104px;font-size:14px!important;min-height:38px}
+.legal-overview-finance-summary{margin-top:auto;padding-top:16px}
+.legal-overview-finance-summary>summary{font-size:13px!important;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#667085;cursor:pointer;padding:8px 0}
+.legal-overview-finance-summary[open]>summary{margin-bottom:16px}
+.legal-overview-finance-summary .legal-my-share{margin-bottom:0}
 .legal-text-button{display:inline-flex;gap:6px;align-items:center;justify-content:flex-start;align-self:start;border:0;background:none;color:#475467;font-size:13px;padding:0;text-align:left;white-space:normal}
 .legal-text-button:hover{color:#3730a3;text-decoration:underline}
 .legal-due{font-size:13px;flex:none;color:#667085;text-align:right}
@@ -336,3 +384,38 @@ body.legal-redesign:has(.modal-bg.on){overflow:hidden!important}
 @media(max-width:800px){.legal-redesign .legal-header{height:auto;min-height:76px;flex-wrap:wrap;gap:12px;padding:12px 16px}.legal-brand{order:0}.legal-redesign .workspace-switcher{order:1;margin-left:auto}.legal-search{order:3;flex-basis:100%;max-width:none}.legal-header-actions{order:2;margin-left:0}.legal-header-actions>.primary{font-size:0;padding:0;width:36px}.legal-header-actions>.primary .lucide{width:18px}.legal-header-actions{gap:7px}.legal-notifications{display:none}.legal-overview{grid-template-columns:1fr}.legal-page-heading{align-items:flex-start;margin-bottom:20px}.legal-page-heading h1{font-size:22px}#legal-current-date{max-width:160px;text-align:right;font-size:12px}.legal-client-columns{grid-template-columns:1fr}.legal-client-aside{grid-template-columns:1fr 1fr}.legal-client-aside>.legal-tags-details{grid-column:1/-1}.legal-client-heading-actions{margin-left:0;flex-basis:100%}.legal-redesign #panel-name{font-size:20px!important}.legal-client-name{min-width:0}.legal-client-heading-top{gap:12px}.legal-redesign .legal-new-client .modal-hd{top:-20px}.legal-redesign .legal-new-client .modal-ft{bottom:-20px}.legal-redesign .modal-bg{padding:20px 12px!important}}
 @media(max-width:520px){.legal-redesign .legal-header{gap:8px}.legal-brand{font-size:14px!important;gap:7px!important}.legal-brand>span{width:28px;height:28px}.legal-redesign .workspace-btn{padding:0 9px!important;font-size:13px!important}.legal-account{display:none}.legal-header-actions{margin-left:auto}.legal-redesign #page-kanban{padding:20px 14px}.legal-section{padding:16px 14px}.legal-money-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.legal-money-grid.compact>div{padding:8px;background:#f9fafb}.legal-task-row{gap:9px}.legal-task-text strong{font-size:13px}.legal-due{max-width:76px;font-size:12px}.legal-task-text>.legal-text-button{font-size:12px}.legal-finance-title strong{font-size:17px}.legal-finance-title{font-size:12px}.legal-client-shell{padding:16px 14px 30px}.legal-client-aside{grid-template-columns:1fr}.legal-client-heading-actions>.legal-button{font-size:13px}.legal-redesign .legal-section .task-table-row{grid-template-columns:18px minmax(0,1fr) 78px!important}.legal-installment-table{font-size:12px;min-width:600px}.legal-redesign .finance-expectation,.legal-redesign .finance-row-main{grid-template-columns:repeat(2,minmax(0,1fr))!important}.legal-redesign .finance-row-calc{grid-template-columns:1fr!important}.legal-redesign .legal-section .task-form-grid{grid-template-columns:1fr!important}.legal-redesign .legal-new-client .modal-hd,.legal-redesign .legal-new-client .modal-ft{padding:16px!important}.legal-redesign .legal-new-client .modal-bd{padding:0 16px!important}.legal-form-grid{grid-template-columns:1fr}.legal-form-grid .legal-span-2{grid-column:1/-1}.legal-via-options label{min-width:100%;flex:1}.legal-new-client .modal-ft{justify-content:flex-end!important}.legal-new-client .modal-ft>label{width:100%;font-size:12px}.legal-new-client h1{font-size:19px}.legal-redesign .legal-history-details .final-hist-item{grid-template-columns:8px minmax(0,1fr)}.legal-redesign .legal-history-details .final-hist-item time{grid-column:2}}
 @media(max-width:800px){.legal-client-aside{grid-template-columns:1fr}}
+@media(min-width:1700px){.legal-overview{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:1150px){.legal-overview{grid-template-columns:1fr;gap:20px}}
+@media(max-width:600px){
+  .legal-overview>.legal-section{padding:18px 16px;min-height:0}
+  .legal-page-heading h1{font-size:28px}
+  .legal-page-heading p{font-size:15px}
+  #legal-current-date{font-size:12px}
+  .legal-task-legend{font-size:12px;gap:8px 14px;margin-bottom:12px}
+  .legal-overview .legal-section-head h2{font-size:17px}
+  .legal-overview .legal-section-head span{font-size:14px}
+  .legal-overview .legal-section-head>.legal-button{margin-left:auto}
+  .legal-overview .legal-task-row{grid-template-columns:20px 4px minmax(0,1fr);gap:8px 12px;padding:12px 0}
+  .legal-task-row>input{grid-column:1;grid-row:1/3}
+  .legal-task-stripe{grid-column:2;grid-row:1/3;width:4px}
+  .legal-task-text{grid-column:3;grid-row:1}
+  .legal-overview .legal-task-text strong{font-size:15px}
+  .legal-task-meta .legal-task-client{font-size:14px}
+  .legal-task-category{font-size:12px;padding:2px 8px}
+  .legal-task-schedule{grid-column:3;grid-row:2;max-width:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .legal-task-schedule time,.legal-due-pill{font-size:12px}
+  .legal-payment-row{grid-template-columns:44px minmax(0,1fr) auto;gap:8px 12px;padding:16px 0}
+  .legal-payment-calendar{grid-column:1;grid-row:1/3;width:44px;align-self:start}
+  .legal-payment-copy{grid-column:2/4;grid-row:1}
+  .legal-payment-client{font-size:15px!important}
+  .legal-payment-copy p{font-size:14px}
+  .legal-payment-value{grid-column:2;grid-row:2;justify-items:start}
+  .legal-payment-action{grid-column:3;grid-row:2;width:auto;min-width:88px;font-size:13px!important}
+}
+@media(max-width:480px){
+  .legal-payment-row{grid-template-columns:44px minmax(0,1fr)}
+  .legal-payment-calendar{grid-row:1/4}
+  .legal-payment-copy{grid-column:2}
+  .legal-payment-value{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+  .legal-payment-action{grid-column:2;grid-row:3;justify-self:start}
+}

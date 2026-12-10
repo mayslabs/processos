@@ -6,11 +6,11 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="app-build" content="2026-12-10-novo-login">
+<meta name="app-build" content="2026-12-10-tarefas-proximos-pagamentos">
 <title>Processos Previdenciários</title>
 <script>
 (() => {
-  const build = '2026-12-10-novo-login';
+  const build = '2026-12-10-tarefas-proximos-pagamentos';
   if(!/^https?:$/.test(location.protocol)) return;
   const params = new URLSearchParams(location.search);
   if(params.get('build') === build) return;
@@ -4455,10 +4455,10 @@ function tabHonorarios(c){
         </div>
         <div class="finance-checks">
           ${feeMode===FEE_MODE_FULL
-            ? `<label><input type="checkbox" ${p.feeReceived?'checked':''} onchange="toggleFinanceInstallmentStatus('${c.id}','${p.id}','feeReceived',this.checked)" ${instDisabled}> Parcela integral recebida</label>`
-            : `<label><input type="checkbox" ${p.clientReceived?'checked':''} onchange="toggleFinanceInstallmentStatus('${c.id}','${p.id}','clientReceived',this.checked)" ${instDisabled}> Cliente recebeu</label>
-               <label><input type="checkbox" ${p.feeReceived?'checked':''} onchange="toggleFinanceInstallmentStatus('${c.id}','${p.id}','feeReceived',this.checked)" ${instDisabled}> Honorários recebidos</label>`}
-          <label><input type="checkbox" ${p.myShareReceived?'checked':''} onchange="toggleFinanceInstallmentStatus('${c.id}','${p.id}','myShareReceived',this.checked)" ${instDisabled}> Minha parte recebida</label>
+            ? `<label><input type="checkbox" data-finance-field="feeReceived" ${p.feeReceived?'checked':''} onchange="toggleFinanceInstallmentStatus('${c.id}','${p.id}','feeReceived',this.checked)" ${instDisabled}> Parcela integral recebida</label>`
+            : `<label><input type="checkbox" data-finance-field="clientReceived" ${p.clientReceived?'checked':''} onchange="toggleFinanceInstallmentStatus('${c.id}','${p.id}','clientReceived',this.checked)" ${instDisabled}> Cliente recebeu</label>
+               <label><input type="checkbox" data-finance-field="feeReceived" ${p.feeReceived?'checked':''} onchange="toggleFinanceInstallmentStatus('${c.id}','${p.id}','feeReceived',this.checked)" ${instDisabled}> Honorários recebidos</label>`}
+          <label><input type="checkbox" data-finance-field="myShareReceived" ${p.myShareReceived?'checked':''} onchange="toggleFinanceInstallmentStatus('${c.id}','${p.id}','myShareReceived',this.checked)" ${instDisabled}> Minha parte recebida</label>
           <button class="finance-remove" onclick="removeFinanceInstallment('${c.id}','${p.id}')" title="Remover parcela" ${instDisabled}>×</button>
         </div>
         <input class="fi finance-note" id="fin-note-${p.id}" value="${esc(p.notes||'')}" placeholder="Observação desta parcela" ${instDisabled}>
@@ -5904,9 +5904,9 @@ function tabEtiquetas(c){
   </div>`;
 }
 </script>
-<link rel="stylesheet" href="./legal-ui.css?v=20261210-login">
+<link rel="stylesheet" href="./legal-ui.css?v=20261210-overview">
 <script src="./assets/lucide.min.js"></script>
-<script src="./legal-ui.js?v=20261210-login"></script>
+<script src="./legal-ui.js?v=20261210-overview"></script>
 </body>
 </html>
 
