@@ -221,10 +221,10 @@ function renderLegalClientBody() {
         ${legalInstallmentTable(client)}
         <details class="legal-finance-editor" id="legal-finance-editor"><summary>Expectativas, parcelas e acordo${legalIcon('chevron-down')}</summary>${tabHonorarios(client)}</details>
       </section>
-      <section class="legal-section" id="legal-client-activity">${legalActivity(client)}<details class="legal-history-details" id="legal-history-details"><summary>Ver histórico completo${legalIcon('chevron-down')}</summary>${tabHistorico(client)}</details></section>
     </div><aside class="legal-client-aside">
       <section class="legal-section" id="legal-client-data"><div class="legal-section-head"><h2>Dados do processo e do cliente</h2><button class="legal-icon-button" title="Editar dados" onclick="enterResumoEdit()">${legalIcon('pencil')}</button></div>${legalClientData(client)}</section>
       <section class="legal-section"><div class="legal-section-head"><h2>Resumo do caso</h2><button class="legal-icon-button" title="Editar resumo" onclick="enterResumoEdit()">${legalIcon('pencil')}</button></div><p class="legal-case-summary">${esc(client.summary || client.currentSituation || 'Nenhum resumo cadastrado.')}</p></section>
+      <section class="legal-section" id="legal-client-activity">${legalActivity(client)}<details class="legal-history-details" id="legal-history-details"><summary>Ver histórico completo${legalIcon('chevron-down')}</summary>${tabHistorico(client)}</details></section>
       <details class="legal-section legal-tags-details" id="legal-client-labels"><summary>Etiquetas${legalIcon('chevron-down')}</summary>${tabEtiquetas(client)}</details>
     </aside></div>`;
     openDetails.forEach(id => { const detail = document.getElementById(id); if (detail) detail.open = true; });

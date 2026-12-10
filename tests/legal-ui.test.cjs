@@ -65,6 +65,11 @@ const server=http.createServer((request,response)=>{
  await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'dashboard-desktop.png'),fullPage:true});
  console.log('Dashboard',await page.locator('.legal-card').count(),await page.locator('.legal-header').boundingBox());
  await page.locator('#card-qa1').click();
+ assert.deepEqual(await page.locator('#legal-client-activity').evaluate(section=>({
+  parent:section.parentElement.className,
+  previous:section.previousElementSibling.querySelector('h2').textContent,
+  next:section.nextElementSibling.id,
+ })),{parent:'legal-client-aside',previous:'Resumo do caso',next:'legal-client-labels'});
  await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'client-desktop.png'),fullPage:true});
  console.log('Client sections',await page.locator('#panel-body .legal-section').count());
  await page.getByRole('button',{name:'Mostrar',exact:true}).click();
@@ -108,6 +113,7 @@ const server=http.createServer((request,response)=>{
  await page.locator('#legal-note-edit').fill('Anotação editada QA');
  await page.locator('.legal-note').getByRole('button',{name:'Salvar',exact:true}).click();
  assert.equal(await page.locator('.legal-note p').textContent(),'Anotação editada QA');
+ await page.locator('.legal-client-aside').screenshot({path:path.join(output,'notes-right-column.png')});
  await page.locator('.legal-client-heading-actions').getByRole('button',{name:'Editar',exact:true}).click();
  await page.locator('#re-name').fill('Gabriel Henrique QA');
  await page.locator('#re-representative').fill('');
@@ -161,9 +167,14 @@ const server=http.createServer((request,response)=>{
  const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,main:document.querySelector('.main').scrollWidth}));
  assert.equal(overflow.scroll,390);
  await page.getByRole('button',{name:'Editar financeiro',exact:true}).click();
- for(const width of [320,390,768,1366]){
+ for(const width of [320,390,768,1024,1366]){
   await page.setViewportSize({width,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Client overflow at '+width);
+  assert.equal(await page.locator('#legal-client-activity').evaluate(section=>{
+   const previous=section.previousElementSibling.getBoundingClientRect(),current=section.getBoundingClientRect();
+   return Math.abs(previous.x-current.x)<1 && current.y>=previous.bottom;
+  }),true,'Notes must remain below the case summary at '+width);
+  assert.equal(await page.locator('#legal-client-activity').evaluate(section=>section.scrollWidth<=section.clientWidth+2),true,'Notes overflow at '+width);
   const overflowing=await page.evaluate(()=>[...document.querySelectorAll('.finance-row')].filter(e=>e.scrollWidth>e.clientWidth+2).length);
   assert.equal(overflowing,0,'Financial editor overflow at '+width);
  }
