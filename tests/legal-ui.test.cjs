@@ -1,0 +1,198 @@
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),os=require('node:os'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+// All records are synthetic. Firebase initialization and external requests are disabled.
+process.chdir(path.resolve(__dirname,'..'));
+const html=fs.readFileSync('index.html','utf8');
+for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)){if(match[1].trim())new Function(match[1]);}
+const root=process.cwd(),output=path.join(os.tmpdir(),'legal-redesign-qa');
+fs.mkdirSync(output,{recursive:true});
+const server=http.createServer((request,response)=>{
+ const pathname=new URL(request.url,'http://localhost').pathname;
+ const relative=pathname==='/'?'index.html':decodeURIComponent(pathname.slice(1));
+ if(relative.includes('..')){response.writeHead(403).end();return;}
+ const file=path.join(root,relative);
+ if(!fs.existsSync(file)){response.writeHead(404).end();return;}
+ const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.woff2':'font/woff2'};
+ response.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');
+ let content=fs.readFileSync(file);
+ if(relative==='legal-ui.js')content=Buffer.from(content.toString().replace(/\binitFirebase\(\);\s*$/,''));
+ response.end(content);
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const url='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH || (process.platform==='win32'?'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe':undefined),headless:true});
+ const errors=[];
+ try{
+ const page=await browser.newPage({viewport:{width:1920,height:1100}});
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.route('https://**/*',route=>route.abort());
+ await page.clock.setFixedTime(new Date('2026-12-10T15:00:00Z'));
+ await page.goto(url);
+ await page.addStyleTag({content:'*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}'});
+ await page.evaluate(()=>{
+  currentUserProfile={name:'Mayssa',role:'admin',workspaces:['leticia','pessoal']};
+  currentUser={uid:'qa'};fbReady=false;
+  const finance=normalizeFinance({expectations:[{id:'exp',estimatedClientReceipt:'R$ 20.000,00',feePercent:'40%',mySharePercent:'50%',description:'Expectativa'}],expectationsLocked:true,installments:[
+   {id:'p1',description:'Parcela 1/12',clientAmount:'R$ 1.621,00',expectedDate:'2026-10-05',feePercent:'40%',mySharePercent:'50%',clientReceived:true,feeReceived:true,myShareReceived:true},
+   {id:'p2',description:'Parcela 2/12',clientAmount:'R$ 1.621,00',expectedDate:'2026-11-05',feePercent:'40%',mySharePercent:'50%',clientReceived:true},
+   {id:'p3',description:'Parcela 3/12',clientAmount:'R$ 1.621,00',expectedDate:'2026-12-03',feePercent:'40%',mySharePercent:'50%'},
+   {id:'p4',description:'Parcela 4/12',clientAmount:'R$ 1.621,00',expectedDate:'2027-01-05',feePercent:'40%',mySharePercent:'50%'},
+  ],installmentsLocked:true},{});
+  clients=[
+   normalizeClient(mkClient({id:'qa1',name:'Gabriel Henrique Rocha Prado',benefitType:'BPC - Deficiência',via:'Judicial',column:'aguardando_pagamento',summary:'BPC à pessoa com deficiência. Acompanhamento médico contínuo. O benefício foi implantado e o caso segue na fase de pagamento.',processNumber:'0000000-00.2026.4.05.0000',tribunal:'TRF5',opposingParty:'INSS',credentials:{cpf:'000.000.000-00',phone:'63999990000'},legalRepresentative:'Representante de exemplo',finance,tags:[{id:'t1',label:'Cumprimento de sentença',color:'#C4B5FD'}],tasks:[mkTask('Cobrar honorários das parcelas anteriores','2026-12-05'),mkTask('Confirmar recebimento da próxima parcela','2026-12-12')]})),
+   normalizeClient(mkClient({id:'qa2',name:'Davi Lucas Moreira Nunes',benefitType:'BPC - Deficiência',via:'Judicial',column:'processo_judicial',tags:[{id:'t2',label:'Aguardando decisão',color:'#93C5FD'}],tasks:[mkTask('Anexar novos documentos médicos','2026-12-03')]})),
+   normalizeClient(mkClient({id:'qa3',name:'Larissa Campos Teixeira',benefitType:'Salário-maternidade rural',via:'Judicial',column:'processo_judicial',tags:[{id:'t3',label:'Aguardando audiência',color:'#FCD34D'}],tasks:[mkTask('Audiência de instrução','2026-12-14',false,'hearing','15:00')]})),
+   normalizeClient(mkClient({id:'qa4',name:'Valéria Nunes Coutinho',benefitType:'Salário-maternidade urbano',column:'finalizado',tags:[{id:'t4',label:'Contato perdido',color:'#FCA5A5'}]})),
+   normalizeClient(mkClient({id:'qa5',name:'Ernesto Alves Barreto',benefitType:'Auxílio-acidente',column:'finalizado',tags:[{id:'t5',label:'Concluído',color:'#86EFAC'}]})),
+  ];
+  globalTags=extractGlobalTags(clients);globalTasks=[];
+  document.body.classList.remove('auth-locked');
+  renderWorkspaceSwitcher();setSyncStatus('synced');renderAll();
+ });
+ await page.evaluate(()=>document.fonts.ready);
+ assert.equal(await page.locator('.sidebar').count(),0);
+ assert.equal(await page.locator('.legal-card').count(),5);
+ assert.ok(await page.evaluate(()=>document.fonts.check('400 12px Poppins')));
+ assert.equal(await page.locator('.legal-header .lucide').count()>0,true);
+ assert.deepEqual(await page.evaluate(()=>{
+   const list=legalTaskItems([normalizeClient(mkClient({name:'Ordem teste',tasks:[mkTask('Pagamento atrasado','2026-12-01',false,'payment_deadline'),mkTask('Tarefa futura','2026-12-15'),mkTask('Audiência vencida','2026-12-02',false,'hearing')]}))]);
+   return list.map(t=>t.description);
+ }),['Audiência vencida','Tarefa futura','Pagamento atrasado']);
+ await page.locator('#search-input').fill('Gabriel');
+ assert.equal(await page.locator('.legal-card').count(),1);
+ await page.locator('#search-input').fill('');
+ await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'dashboard-desktop.png'),fullPage:true});
+ console.log('Dashboard',await page.locator('.legal-card').count(),await page.locator('.legal-header').boundingBox());
+ await page.locator('#card-qa1').click();
+ await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'client-desktop.png'),fullPage:true});
+ console.log('Client sections',await page.locator('#panel-body .legal-section').count());
+ await page.getByRole('button',{name:'Mostrar',exact:true}).click();
+ await page.getByRole('button',{name:'Ocultar',exact:true}).click();
+ await page.locator('.legal-client-heading-actions').getByRole('button',{name:'Nova tarefa',exact:true}).click();
+ await page.locator('#new-task-desc').fill('Tarefa teste QA');
+ await page.locator('#new-task-date').fill('2026-12-20');
+ await page.getByRole('button',{name:'Adicionar tarefa',exact:true}).click();
+ assert.equal(await page.locator('.task-main strong').filter({hasText:'Tarefa teste QA'}).count(),1);
+ const taskId=await page.evaluate(()=>clients.find(c=>c.id==='qa1').tasks.find(t=>t.description==='Tarefa teste QA').id);
+ await page.locator('.task-table-row').filter({has:page.locator('.task-main strong').filter({hasText:'Tarefa teste QA'})}).getByRole('button',{name:'Editar',exact:true}).click();
+ await page.locator('#edit-task-'+taskId+'-status').selectOption('waiting_external');
+ await page.locator('#edit-task-'+taskId+'-follow-up').fill('2026-12-30');
+ await page.getByRole('button',{name:'Salvar alterações',exact:true}).click();
+ assert.equal(await page.evaluate(id=>clients.find(c=>c.id==='qa1').tasks.find(t=>t.id===id).status,taskId),'waiting_external');
+ await page.getByRole('checkbox',{name:'Concluir Tarefa teste QA',exact:true}).click();
+ assert.equal(await page.evaluate(id=>clients.find(c=>c.id==='qa1').tasks.find(t=>t.id===id).done,taskId),true);
+ await page.getByRole('button',{name:'Editar financeiro',exact:true}).click();
+ assert.equal(await page.locator('#legal-finance-editor').getAttribute('open'),'');
+
+ await page.locator('.finance-section-actions').first().getByRole('button',{name:'Editar',exact:true}).click();
+ await page.getByRole('button',{name:'+ Adicionar pagamento',exact:true}).click();
+ assert.equal(await page.locator('[data-expectation]').count(),2);
+ await page.getByRole('button',{name:'Salvar expectativa',exact:true}).click();
+ assert.equal(await page.locator('#fin-exp-client-exp').isDisabled(),true);
+ await page.locator('.finance-section-actions').nth(1).getByRole('button',{name:'Editar',exact:true}).click();
+ await page.locator('#fin-fee-mode-p3').selectOption('full');
+ assert.equal(await page.locator('#fin-fee-p3').textContent(),await page.evaluate(()=>formatMoneyValue(1621)));
+ await page.getByRole('button',{name:'Salvar parcelas',exact:true}).click();
+ assert.equal(await page.locator('#fin-client-p3').isDisabled(),true);
+ assert.equal(await page.evaluate(()=>clients.find(c=>c.id==='qa1').finance.installments.find(p=>p.id==='p3').feeMode),'full');
+ await page.locator('.finance-section-actions').nth(1).getByRole('button',{name:'Editar',exact:true}).click();
+ await page.locator('[data-installment=p3]').getByLabel('Parcela integral recebida', {exact:true}).check();
+ await page.getByRole('button',{name:'Salvar parcelas',exact:true}).click();
+ assert.equal(await page.evaluate(()=>clients.find(c=>c.id==='qa1').finance.installments.find(p=>p.id==='p3').feeReceived),true);
+ await page.locator('#note-input').fill('Anotação QA');
+ await page.locator('#note-pin').check();
+ await page.getByRole('button',{name:'Salvar anotação',exact:true}).click();
+ assert.equal(await page.locator('.legal-note').count(),1);
+ await page.locator('.legal-note').getByRole('button',{name:'Editar',exact:true}).click();
+ await page.locator('#legal-note-edit').fill('Anotação editada QA');
+ await page.locator('.legal-note').getByRole('button',{name:'Salvar',exact:true}).click();
+ assert.equal(await page.locator('.legal-note p').textContent(),'Anotação editada QA');
+ await page.locator('.legal-client-heading-actions').getByRole('button',{name:'Editar',exact:true}).click();
+ await page.locator('#re-name').fill('Gabriel Henrique QA');
+ await page.locator('#re-representative').fill('');
+ await page.getByRole('button',{name:'Salvar',exact:true}).click();
+ assert.equal(await page.locator('#panel-name').textContent(),'Gabriel Henrique QA');
+ assert.equal(await page.evaluate(()=>clients.find(c=>c.id==='qa1').legalRepresentative),'');
+ assert.ok((await page.locator('#panel-sub').textContent()).includes('Proc.'));
+ await page.getByRole('button',{name:'+ Etiqueta',exact:true}).click();
+ await page.locator('#tag-label').fill('Etiqueta QA');
+ await page.locator('#tag-color').fill('#22aabb');
+ await page.getByRole('button',{name:'Criar',exact:true}).click();
+ assert.ok((await page.locator('#legal-client-tags').textContent()).includes('Etiqueta QA'));
+ assert.ok((await page.locator('#card-qa1').textContent()).includes('Etiqueta QA'));
+ await page.getByRole('button',{name:'Voltar ao quadro',exact:true}).click();
+ await page.locator('#card-qa2').dragTo(page.locator('#col-em_analise'));
+ assert.equal(await page.evaluate(()=>clients.find(c=>c.id==='qa2').column),'em_analise');
+ await page.locator('.legal-notifications>summary').click();
+ assert.ok((await page.locator('.legal-notification-popover').textContent()).includes('Audiência'));
+ await page.locator('.legal-notifications>summary').click();
+ await page.locator('.legal-header-actions').getByRole('button',{name:'Novo cliente',exact:true}).click();
+ await page.locator('#f-name').fill('Cliente de cadastro teste');
+ await page.locator('#f-benefit').selectOption('BPC - Idoso');
+ await page.locator('#f-phone').fill('63999991111');
+ await page.locator('#f-minor').check();
+ await page.locator('#f-representative').fill('Responsável QA');
+ await page.locator('[name=new-client-via][value=Judicial]').check();
+ await page.locator('#f-tribunal').selectOption('TRF1');
+ await page.locator('#f-causa').fill('100000');
+ await page.locator('#f-fee-mode').selectOption('full');
+ assert.equal(await page.locator('#f-hon').inputValue(),'100%');
+ await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'new-client-desktop.png'),fullPage:true});
+ await page.getByRole('button',{name:'Cadastrar cliente',exact:true}).click();
+ assert.equal(await page.locator('#panel-name').textContent(),'Cliente de cadastro teste');
+ assert.deepEqual(await page.evaluate(()=>{const c=clients.find(c=>c.id===activeClientId);return {phone:c.credentials.phone,representative:c.legalRepresentative,mode:c.finance.expectations[0].feeMode,fee:calcFinanceSummary(c).expFee,mine:calcFinanceSummary(c).expMine}}),{phone:'(63) 99999-1111',representative:'Responsável QA',mode:'full',fee:1000,mine:500});
+ await page.getByRole('combobox',{name:'Etapa do cliente',exact:true}).selectOption('finalizado');
+ assert.equal(await page.evaluate(()=>clients.find(c=>c.id===activeClientId).column),'finalizado');
+ assert.equal(await page.evaluate(()=>clients.find(c=>c.id===activeClientId).tags.length),0);
+ await page.locator('.legal-client-menu>summary').click();
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.getByRole('button',{name:'Excluir cliente',exact:true}).click();
+ assert.equal(await page.evaluate(()=>clients.length),6);
+ await page.getByRole('button',{name:'Voltar ao quadro',exact:true}).click();
+ for(const width of [320,390,768,1366,1920]){
+  await page.setViewportSize({width,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Dashboard overflow at '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'dashboard-mobile.png'),fullPage:true});
+ await page.locator('#card-qa1').click();
+ await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'client-mobile.png'),fullPage:true});
+ const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,main:document.querySelector('.main').scrollWidth}));
+ assert.equal(overflow.scroll,390);
+ await page.getByRole('button',{name:'Editar financeiro',exact:true}).click();
+ for(const width of [320,390,768,1366]){
+  await page.setViewportSize({width,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Client overflow at '+width);
+  const overflowing=await page.evaluate(()=>[...document.querySelectorAll('.finance-row')].filter(e=>e.scrollWidth>e.clientWidth+2).length);
+  assert.equal(overflowing,0,'Financial editor overflow at '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('.legal-header-actions').getByRole('button',{name:'Novo cliente',exact:true}).click();
+ await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'new-client-mobile.png')});
+ await page.getByRole('button',{name:'Fechar cadastro',exact:true}).click();
+ await page.evaluate(()=>{currentUserProfile.role='viewer';document.body.classList.add('read-only');renderAll()});
+ assert.equal(await page.locator('.legal-client-heading-actions').isVisible(),false);
+ assert.equal(await page.locator('.task-radio:not(:disabled)').count(),0);
+ assert.equal(await page.locator('.legal-finance-editor input:not(:disabled)').count(),0);
+ await page.evaluate(async()=>{
+  const saved=JSON.stringify({schemaVersion:DATA_SCHEMA_VERSION,clients,globalTags,globalTasks});
+  loadUserProfile=async()=>({name:'Mayssa QA',email:'qa@example.test',role:'admin',workspaces:['leticia','pessoal']});
+  workspaceRef=()=>({off(){},set(){return Promise.resolve()},on(event,callback){
+    const content=currentWorkspaceId==='leticia'?saved:JSON.stringify({schemaVersion:DATA_SCHEMA_VERSION,clients:[],globalTags:[],globalTasks:[]});
+    callback({val:()=>content,exists:()=>true});
+  }});
+  await enterApp({uid:'qa-bootstrap',email:'qa@example.test'});
+ });
+ assert.equal(await page.locator('.legal-card').count(),6);
+ await page.getByRole('button',{name:'Pessoal',exact:true}).click();
+ assert.equal(await page.locator('.legal-card').count(),0);
+ await page.getByRole('button',{name:'Letícia',exact:true}).click();
+ assert.equal(await page.locator('.legal-card').count(),6);
+ await page.evaluate(()=>leaveApp());
+ assert.equal(await page.locator('.main').isVisible(),false);
+ assert.equal(await page.locator('#auth-view').isVisible(),true);
+ console.log(JSON.stringify({errors:errors.map(e=>String(e).slice(0,1000)),output,url},null,2));
+ assert.equal(errors.length,0);
+ }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+})().catch(error=>{console.error(String(error.stack || error).slice(0,2000));process.exitCode=1;server.close();});

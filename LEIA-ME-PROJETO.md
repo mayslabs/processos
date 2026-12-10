@@ -1,10 +1,12 @@
 # Sistema de Processos Juridicos
 
-Este projeto e um site estatico em um unico arquivo principal, usado para organizar processos em Kanban, tarefas, prazos, pagamentos, honorarios e dados de acesso dos clientes.
+Este projeto e um site estatico, usado para organizar processos em Kanban, tarefas, prazos, pagamentos, honorarios e dados dos clientes.
 
 ## Onde fica cada coisa
 
 - `index.html`: arquivo principal do site. Contem HTML, CSS e JavaScript.
+- `legal-ui.js` e `legal-ui.css`: novo painel, ficha em pagina inteira e cadastro de cliente. Reutilizam as operacoes e os dados do arquivo principal.
+- `assets/`: fontes Poppins e icones Lucide hospedados junto ao site.
 - `firebase-database.rules.json`: regras de seguranca do Realtime Database.
 - `LEIA-ME-PROJETO.md`: este arquivo, com as instrucoes para abrir, editar, publicar e configurar o projeto.
 - `diagnostico.html`: pagina auxiliar para conferir se o arquivo publicado no GitHub Pages esta atualizando.
@@ -27,7 +29,7 @@ https://github.com/mayslabs/processos
 2. Aguarde a pasta sincronizar:
    `Documentos > Site dos processos`
 3. Abra a pasta no editor de codigo.
-4. Edite principalmente o arquivo `index.html`.
+4. Edite `legal-ui.css` para o visual, `legal-ui.js` para as telas e `index.html` para as operacoes existentes.
 5. Para publicar alteracoes no site, e necessario fazer commit e push para o GitHub.
 
 Comandos usados normalmente:
@@ -63,6 +65,12 @@ Depois abra:
 ```text
 http://127.0.0.1:4180/index.html
 ```
+
+## Testes da interface
+
+O arquivo `tests/legal-ui.test.cjs` usa Playwright e Chrome. Ele executa somente com dados sinteticos, bloqueia conexoes externas e nao grava no Firebase. Verifica cadastro, tarefas, anotacoes, financeiro e telas de 320 a 1920 pixels.
+
+Com Playwright instalado no ambiente Node, execute `node tests/legal-ui.test.cjs`. A variavel opcional `CHROME_PATH` permite escolher o navegador. As capturas ficam em `legal-redesign-qa` na pasta temporaria do computador.
 
 ## Login e permissoes
 
