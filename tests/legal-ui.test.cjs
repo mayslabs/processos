@@ -54,6 +54,11 @@ const server=http.createServer((request,response)=>{
  assert.equal(await page.locator('.sidebar').count(),0);
  assert.equal(await page.locator('.legal-card').count(),5);
  assert.ok(await page.evaluate(()=>document.fonts.check('400 12px Poppins')));
+ assert.deepEqual(await page.evaluate(()=>{
+  const size=selector=>parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
+  return {card:size('.legal-card h4'),benefit:size('.legal-card>p'),financeLabel:size('.legal-money-grid span'),financeDetails:size('.legal-finance-alert p'),myShare:size('.legal-my-share')};
+ }),{card:14,benefit:12,financeLabel:13,financeDetails:12,myShare:12});
+ assert.equal(await page.locator('.legal-card h4').first().evaluate(element=>getComputedStyle(element).fontWeight),'500');
  assert.equal(await page.locator('.legal-header .lucide').count()>0,true);
  assert.deepEqual(await page.evaluate(()=>{
    const list=legalTaskItems([normalizeClient(mkClient({name:'Ordem teste',tasks:[mkTask('Pagamento atrasado','2026-12-01',false,'payment_deadline'),mkTask('Tarefa futura','2026-12-15'),mkTask('Audiência vencida','2026-12-02',false,'hearing')]}))]);
@@ -156,9 +161,14 @@ const server=http.createServer((request,response)=>{
  await page.getByRole('button',{name:'Excluir cliente',exact:true}).click();
  assert.equal(await page.evaluate(()=>clients.length),6);
  await page.getByRole('button',{name:'Voltar ao quadro',exact:true}).click();
- for(const width of [320,390,768,1366,1920]){
+ for(const width of [320,390,768,1024,1366,1920]){
   await page.setViewportSize({width,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Dashboard overflow at '+width);
+  assert.equal(await page.evaluate(()=>{
+   const brand=document.querySelector('.legal-brand').getBoundingClientRect(),workspace=document.querySelector('.workspace-switcher').getBoundingClientRect();
+   return brand.right<=workspace.left;
+  }),true,'Header labels overlap at '+width);
+  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.legal-finance-alert button')].every(element=>element.scrollWidth<=element.clientWidth+1)),true,'Financial action text clipped at '+width);
  }
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'dashboard-mobile.png'),fullPage:true});
@@ -180,6 +190,12 @@ const server=http.createServer((request,response)=>{
  }
  await page.setViewportSize({width:390,height:844});
  await page.locator('.legal-header-actions').getByRole('button',{name:'Novo cliente',exact:true}).click();
+ for(const width of [320,390,768,1366]){
+  await page.setViewportSize({width,height:844});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'New client form overflow at '+width);
+  assert.equal(await page.locator('.legal-new-client .modal-ft>div').evaluate(element=>element.scrollWidth<=element.clientWidth+1),true,'New client actions overflow at '+width);
+ }
+ await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'new-client-mobile.png')});
  await page.getByRole('button',{name:'Fechar cadastro',exact:true}).click();
  await page.evaluate(()=>{currentUserProfile.role='viewer';document.body.classList.add('read-only');renderAll()});
