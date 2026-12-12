@@ -2275,6 +2275,7 @@ button.nav-kpi{cursor:pointer}
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="./legal-sync.js?v=1"></script>
+<script src="./legal-task-node.js?v=1"></script>
 <script>
 // ─────────────────────────────────────────────
 //  FIREBASE CONFIG — substitua com os seus dados
@@ -2690,6 +2691,7 @@ function pendingCount(){
 // ─────────────────────────────────────────────
 //  FIREBASE / PERSIST
 // ─────────────────────────────────────────────
+let internalTaskNodeActive = false, kanbanListenGeneration = 0;
 let fbRef, fbReady = false, kanbanSync = null;
 
 function initFirebase(){
@@ -2746,6 +2748,8 @@ function leaveApp(){
   currentUserProfile = null;
   currentWorkspaceId = DEFAULT_WORKSPACE_ID;
   fbReady = false;
+  ++kanbanListenGeneration;
+  internalTaskNodeActive = false;
   if(fbRef) fbRef.off();
   if(kanbanSync) kanbanSync.close();
   kanbanSync = null;
@@ -2870,10 +2874,14 @@ function migratePaymentStage(clientList){
   });
 }
 
-function listenKanban(){
+async function listenKanban(){
   if(!currentUser) return;
+  const generation = ++kanbanListenGeneration;
   if(fbRef) fbRef.off();
   if(kanbanSync) kanbanSync.close();
+  kanbanSync = null;
+  fbRef = null;
+  internalTaskNodeActive = false;
   fbReady = false;
   clients = [];
   globalTags = [];
@@ -2881,7 +2889,27 @@ function listenKanban(){
   activeClientId = null;
   closePanel();
   const workspace = currentWorkspaceId;
-  const ref = fbRef = workspaceRef(workspace);
+
+  const legacy = workspaceRef(workspace);
+  const base = 'workspaces/'+workspace;
+  const markerRef = firebase.database().ref(base+'/taskSchemaActive');
+  setSyncStatus('connecting');
+  let marker;
+  try{
+    marker = (await markerRef.once('value')).val();
+  }catch{
+    if(generation === kanbanListenGeneration) setSyncStatus('error');
+    return;
+  }
+  if(generation !== kanbanListenGeneration || workspace !== currentWorkspaceId || !currentUser) return;
+  if(marker !== null && marker !== false && marker !== 1){
+    setSyncStatus('error');
+    return;
+  }
+  internalTaskNodeActive = marker === 1;
+  const ref = fbRef = !internalTaskNodeActive ? legacy : (canEdit()
+    ? ProcessosTarefas.wrapWorkspaceRef(firebase.database().ref(base),legacy,{separate:true})
+    : ProcessosTarefas.wrapReadonlyRefs(legacy,firebase.database().ref(base+'/internalTasks'),markerRef));
   const sync = kanbanSync = createKanbanSync(ref, status=>setSyncStatus(status));
   setSyncStatus('connecting');
   let eventId = 0;
@@ -2892,7 +2920,7 @@ function listenKanban(){
     if(sync !== kanbanSync || !sync.observe(observed,writable)) return;
     let raw = observed;
     let migratedFromLegacy = false;
-    if(!snap.exists() && workspace === DEFAULT_WORKSPACE_ID){
+    if(!internalTaskNodeActive && !snap.exists() && workspace === DEFAULT_WORKSPACE_ID){
       const legacy = await tryLoadLegacyKanban();
       if(sync !== kanbanSync || revision !== eventId || sync.state() !== 'synced') return;
       if(legacy !== null && legacy !== undefined){
@@ -2997,7 +3025,18 @@ function save(){
     return;
   }
 
-  const payload = JSON.stringify({schemaVersion:DATA_SCHEMA_VERSION, clients, globalTags, globalTasks});
+
+  let payload = JSON.stringify({schemaVersion:DATA_SCHEMA_VERSION, clients, globalTags, globalTasks});
+  if(internalTaskNodeActive){
+    try{
+      if(typeof fbRef?.preparePayload!=='function')throw Error();
+      payload=fbRef.preparePayload(payload);
+    }catch{
+      setSyncStatus('error');
+      alert('Alteração não salva. A tarefa não passou na verificação de migração.');
+      return;
+    }
+  }
   if(!currentUser || !fbReady || !kanbanSync || !kanbanSync.save(payload)){
     alert('Alteração não salva. Se outra sessão alterou a aba, confira seus dados e recarregue antes de tentar novamente.');
   }
