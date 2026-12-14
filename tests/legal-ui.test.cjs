@@ -100,6 +100,21 @@ const server=http.createServer((request,response)=>{
  await page.waitForTimeout(500);await page.screenshot({path:path.join(output,'dashboard-desktop.png'),fullPage:true});
  await page.setViewportSize({width:1501,height:1000});
  await page.locator('.legal-overview').screenshot({path:path.join(output,'overview-desktop.png')});
+ const overviewHeights=await page.evaluate(()=>{
+  const client=clients.find(client=>client.id==='qa1');
+  const installments=client.finance.installments;
+  try {
+   client.finance.installments=installments.filter(part=>part.id==='p4');
+   renderBoard();
+   const height=id=>document.getElementById(id).getBoundingClientRect().height;
+   return {tasks:height('legal-tasks-overview'),payments:height('legal-finance-overview')};
+  } finally {
+   client.finance.installments=installments;
+   renderBoard();
+  }
+ });
+ assert.ok(overviewHeights.tasks<410,`Task panel should stay compact: ${overviewHeights.tasks}px`);
+ assert.ok(overviewHeights.payments<185,`One payment should not stretch the panel: ${overviewHeights.payments}px`);
  await page.setViewportSize({width:1920,height:1100});
  console.log('Dashboard',await page.locator('.legal-card').count(),await page.locator('.legal-header').boundingBox());
  for(const [partId,action,field] of [['p2','Registrar','feeReceived'],['p3','Confirmar','clientReceived']]){
