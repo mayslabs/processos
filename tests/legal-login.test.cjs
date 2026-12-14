@@ -67,6 +67,16 @@ async function installAuthStub(page, resetError = '') {
 
     for (const [width, height] of [[1920, 1080], [1024, 768], [768, 1024], [390, 844], [320, 640], [844, 390]]) {
       await page.setViewportSize({ width, height });
+      for (const [selector, size] of [
+        ['.auth-input, .auth-heading p, #auth-submit-label', '16px'],
+        ['.auth-label, .auth-remember, .auth-recovery', '14px'],
+        ['#auth-brand-name, #auth-date', '18px'],
+        ['#auth-title', '30px'],
+        ['#auth-greeting', '40px'],
+      ]) {
+        const sizes = await page.locator(selector).evaluateAll(elements => elements.map(element => getComputedStyle(element).fontSize));
+        assert.ok(sizes.length && sizes.every(actual => actual === size), `Incorrect type size for ${selector} at ${width}: ${sizes}`);
+      }
       assert.equal(await page.locator('#auth-view').evaluate(element => element.scrollWidth <= element.clientWidth + 1), true, `Login overflow at ${width}`);
       assert.equal(await page.locator('.auth-card').evaluate(element => {
         const rect = element.getBoundingClientRect();
