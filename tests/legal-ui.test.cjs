@@ -74,6 +74,11 @@ const server=http.createServer((request,response)=>{
  assert.deepEqual(await page.locator('.legal-task-list .legal-task-category').allTextContents(),['Documentos','Prazo processual','Financeiro','Financeiro','Audiência']);
  assert.equal(await page.locator('.legal-task-schedule time').last().textContent(),'15/12 · 14h00');
  assert.deepEqual(await page.locator('.legal-payment-row').evaluateAll(rows=>rows.map(row=>row.dataset.payment)),['p4','p5','p2','p3']);
+ const upcomingPayments=page.getByRole('list',{name:'Próximos pagamentos',exact:true});
+ const overduePayments=page.getByRole('list',{name:'Pagamentos atrasados',exact:true});
+ const paymentIds=list=>list.locator('.legal-payment-row').evaluateAll(rows=>rows.map(row=>row.dataset.payment));
+ assert.deepEqual(await paymentIds(upcomingPayments),['p4','p5']);
+ assert.deepEqual(await paymentIds(overduePayments),['p2','p3']);
  assert.equal(await page.locator('#legal-home-finance-summary').getAttribute('open'),null);
  assert.deepEqual(await page.evaluate(()=>{
   const client=normalizeClient(mkClient({name:'Valores QA',finance:{installments:[
@@ -134,12 +139,27 @@ const server=http.createServer((request,response)=>{
  assert.equal(await page.locator('.legal-task-list>.legal-task-row').count(),5);
  await page.evaluate(()=>{
   const client=clients.find(client=>client.id==='qa1');
-  client.finance.installments.push({...client.finance.installments[4],id:'extra-payment',expectedDate:'2027-03-03'});
+  const future=client.finance.installments.find(part=>part.id==='p5');
+  client.finance.installments.push(
+   {...future,id:'extra-today',expectedDate:'2026-12-10'},
+   {...future,id:'extra-march',expectedDate:'2027-03-03'},
+   {...future,id:'extra-april',expectedDate:'2027-04-03'},
+   {...future,id:'extra-undated',expectedDate:'',clientReceived:true},
+  );
   renderBoard();
  });
- await page.getByRole('button',{name:'Ver todos os 5 pagamentos',exact:true}).click();
- assert.equal(await page.locator('.legal-payment-row').count(),5);
- await page.evaluate(()=>{clients.find(client=>client.id==='qa1').finance.installments=clients.find(client=>client.id==='qa1').finance.installments.filter(part=>part.id!=='extra-payment');legalExpandedPayments=false;renderBoard()});
+ assert.deepEqual(await paymentIds(upcomingPayments),['extra-today','p4','p5','extra-march']);
+ assert.deepEqual(await paymentIds(overduePayments),['p2','p3']);
+ assert.deepEqual(await paymentIds(page.getByRole('list',{name:'Pagamentos sem data',exact:true})),['extra-undated']);
+ await page.getByRole('button',{name:'Ver todos os 8 pagamentos',exact:true}).click();
+ assert.equal(await page.locator('.legal-payment-row').count(),8);
+ assert.deepEqual(await paymentIds(upcomingPayments),['extra-today','p4','p5','extra-march','extra-april']);
+ await page.evaluate(()=>{
+  const client=clients.find(client=>client.id==='qa1');
+  client.finance.installments=client.finance.installments.filter(part=>!part.id.startsWith('extra-'));
+  legalExpandedPayments=false;
+  renderBoard();
+ });
  await page.locator('#card-qa1').click();
  assert.deepEqual(await page.locator('#legal-client-activity').evaluate(section=>({
   parent:section.parentElement.className,
@@ -210,6 +230,7 @@ const server=http.createServer((request,response)=>{
  assert.ok((await page.locator('.legal-notification-popover').textContent()).includes('Audiência'));
  await page.locator('.legal-notifications>summary').click();
  await page.locator('.legal-header-actions').getByRole('button',{name:'Novo cliente',exact:true}).click();
+ await page.waitForFunction(()=>document.activeElement?.id==='f-name');
  await page.locator('#f-name').fill('Cliente de cadastro teste');
  await page.locator('#f-benefit').selectOption('BPC - Idoso');
  await page.locator('#f-phone').fill('63999991111');

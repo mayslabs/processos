@@ -133,11 +133,9 @@ function legalPaymentDate(date) {
   return `<time class="legal-payment-calendar" datetime="${date}" title="${fmtDate(date)}"><strong>${date.slice(-2)}</strong><span>${month}</span></time>`;
 }
 
-function legalPaymentOverview(list) {
-  const payments = legalPaymentItems(list);
+function legalPaymentList(payments, headingId, emptyMessage = '') {
   const visible = legalExpandedPayments ? payments : payments.slice(0, 4);
-  return `<div class="legal-section-head"><div><h2>Próximos pagamentos</h2><span>Honorários a receber</span></div></div>
-    <ul class="legal-payment-list">${visible.map(item => {
+  return `<ul class="legal-payment-list" aria-labelledby="${headingId}">${visible.map(item => {
       const part = item.installment;
       const status = { charge: ['A cobrar', 'Registrar'], late: ['A confirmar', 'Confirmar'], share: ['Minha parte', 'Registrar'] }[item.tone];
       const due = legalRelativeDate(item.date);
@@ -150,8 +148,23 @@ function legalPaymentOverview(list) {
         <div class="legal-payment-value"><strong>${formatMoneyValue(item.amount)}</strong><span class="legal-payment-badge ${item.tone}">${esc(label)}</span></div>
         ${status ? `<button class="legal-button secondary legal-payment-action" onclick="legalReviewPayment('${item.clientId}','${part.id}')" title="${item.tone === 'share' ? 'Conferir o recebimento da minha parte' : item.tone === 'charge' ? 'Registrar os honorários recebidos' : 'Conferir o recebimento da parcela'}">${canEdit() ? status[1] : 'Ver'}</button>` : ''}
       </li>`;
-    }).join('') || '<li class="legal-empty">Nenhum pagamento pendente.</li>'}</ul>
-    ${payments.length > 4 ? `<button class="legal-button ghost legal-show-more" onclick="legalExpandedPayments=!legalExpandedPayments;renderBoard()">${legalExpandedPayments ? 'Mostrar menos' : `Ver todos os ${payments.length} pagamentos`}${legalIcon(legalExpandedPayments ? 'chevron-up' : 'chevron-down')}</button>` : ''}
+    }).join('') || `<li class="legal-empty">${emptyMessage}</li>`}</ul>`;
+}
+
+function legalPaymentOverview(list) {
+  const payments = legalPaymentItems(list);
+  const upcoming = [], undated = [], overdue = [];
+  for (const payment of payments) {
+    if (!payment.date) undated.push(payment);
+    else if (isPastDate(payment.date)) overdue.push(payment);
+    else upcoming.push(payment);
+  }
+  const hasMore = [upcoming, undated, overdue].some(group => group.length > 4);
+  return `<div class="legal-section-head"><div><h2 id="legal-upcoming-payments">Próximos pagamentos</h2><span>Honorários a receber</span></div></div>
+    ${legalPaymentList(upcoming, 'legal-upcoming-payments', 'Nenhum próximo pagamento.')}
+    ${undated.length ? `<div class="legal-payment-group"><h3 id="legal-undated-payments">Pagamentos sem data</h3>${legalPaymentList(undated, 'legal-undated-payments')}</div>` : ''}
+    ${overdue.length ? `<div class="legal-payment-group"><h3 class="late" id="legal-overdue-payments">Pagamentos atrasados</h3>${legalPaymentList(overdue, 'legal-overdue-payments')}</div>` : ''}
+    ${hasMore ? `<button class="legal-button ghost legal-show-more" onclick="legalExpandedPayments=!legalExpandedPayments;renderBoard()">${legalExpandedPayments ? 'Mostrar menos' : `Ver todos os ${payments.length} pagamentos`}${legalIcon(legalExpandedPayments ? 'chevron-up' : 'chevron-down')}</button>` : ''}
     <details class="legal-overview-finance-summary" id="legal-home-finance-summary" ${legalFinanceSummaryOpen ? 'open' : ''} ontoggle="legalFinanceSummaryOpen=this.open"><summary>Resumo financeiro${legalIcon('chevron-down')}</summary>${legalFinanceSummary(list, true)}</details>`;
 }
 
