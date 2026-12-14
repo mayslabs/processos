@@ -14,17 +14,17 @@ body.legal-redesign{--primary:#4f46e5;--text:#101828;--muted:#667085;--border:#e
 .legal-redesign .auth-brand{gap:16px;margin:0;align-items:center}
 .legal-redesign .auth-mark{width:56px;height:56px;flex:none;background:#fff;color:#4038df;border-radius:16px;font-weight:500}
 .legal-redesign .auth-mark .lucide{width:26px;height:26px}
-.auth-brand h2{font-size:18px;line-height:1.5;color:#1d2939}
-.auth-greeting h1{font-size:40px;line-height:1.2;font-weight:600;color:#1d2939;margin:0 0 12px}
-.auth-greeting p{font-size:18px;line-height:1.5;color:#475467}
+.auth-brand h2{font-size:16px;line-height:1.5;color:#1d2939}
+.auth-greeting h1{font-size:30px;line-height:1.2;font-weight:600;color:#1d2939;margin:0 0 12px}
+.auth-greeting p{font-size:16px;line-height:1.5;color:#475467}
 .auth-panel{display:flex;align-items:center;justify-content:center;padding:64px;min-width:0}
 .legal-redesign .auth-card{width:100%;max-width:450px;margin:0;padding:0;background:none;border:0;border-radius:0!important;box-shadow:none!important}
 .auth-heading{margin-bottom:34px}
-.auth-heading h2{font-size:30px;line-height:1.3;font-weight:600;color:#101828;margin:0 0 8px}
-.auth-heading p{font-size:16px;line-height:1.5;color:#667085}
+.auth-heading h2{font-size:26px;line-height:1.3;font-weight:600;color:#101828;margin:0 0 8px}
+.auth-heading p{font-size:14px;line-height:1.5;color:#667085}
 .auth-field+.auth-field{margin-top:20px}
-.legal-redesign .auth-label{font-size:14px;line-height:1.5;font-weight:400;letter-spacing:0;text-transform:none;color:#344054;margin:0 0 8px}
-.legal-redesign .auth-input{height:58px;border:1px solid #e4e7ec;border-radius:16px;padding:14px 20px;font-size:16px;line-height:1.5;background:#f9fafb;color:#101828}
+.legal-redesign .auth-label{font-size:13px;line-height:1.5;font-weight:400;letter-spacing:0;text-transform:none;color:#344054;margin:0 0 8px}
+.legal-redesign .auth-input{height:58px;border:1px solid #e4e7ec;border-radius:16px;padding:14px 20px;font-size:14px;line-height:1.5;background:#f9fafb;color:#101828}
 .legal-redesign .auth-input::placeholder{color:#98a2b3;opacity:1}
 .legal-redesign .auth-input:focus{border-color:#a4bcfd!important;box-shadow:none!important;background:#fff}
 .auth-password-field{position:relative}
@@ -33,14 +33,15 @@ body.legal-redesign{--primary:#4f46e5;--text:#101828;--muted:#667085;--border:#e
 .auth-password-toggle:hover{background:#eef0f5;color:#475467}
 .legal-redesign .auth-password-toggle .lucide{width:20px;height:20px}
 .auth-options{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
-.auth-remember{display:inline-flex;align-items:center;gap:10px;font-size:14px;line-height:1.5;color:#344054;cursor:pointer}
+.auth-remember{display:inline-flex;align-items:center;gap:10px;font-size:13px;line-height:1.5;color:#344054;cursor:pointer}
 .auth-remember input{margin:0;width:20px;height:20px;flex:none;accent-color:#a4bcfd;cursor:pointer}
-.legal-redesign .auth-recovery{border:0;padding:0;background:none;font-size:14px;line-height:1.5;font-weight:400;color:#4038df;margin-left:auto;text-align:right}
+.legal-redesign .auth-recovery{border:0;padding:0;background:none;font-size:13px;line-height:1.5;font-weight:400;color:#4038df;margin-left:auto;text-align:right}
 .legal-redesign .auth-recovery:hover{text-decoration:underline}
-.legal-redesign .auth-submit{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:58px;margin:36px 0 0;padding:14px 20px;background:#c7d5ff!important;color:#303ab2;font-size:16px;line-height:1.5;font-weight:500;border:0!important;border-radius:16px!important;box-shadow:none!important}
+.legal-redesign .auth-submit{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:58px;margin:36px 0 0;padding:14px 20px;background:#c7d5ff!important;color:#303ab2;font-size:14px;line-height:1.5;font-weight:500;border:0!important;border-radius:16px!important;box-shadow:none!important}
 .legal-redesign .auth-submit:hover{background:#b8caff!important}
 .legal-redesign .auth-submit .lucide{width:20px;height:20px}
 .legal-redesign .auth-error,.auth-notice{font-size:14px;line-height:1.6;margin:0 0 20px;padding:12px 14px;border-radius:8px;overflow-wrap:anywhere}
+.legal-redesign .auth-error{font-size:13px}
 .auth-notice{display:none;background:#edf9f2;border:1px solid #abefc6;color:#166534}
 .auth-notice.on{display:block}
 @media(max-width:1100px){.auth-welcome{padding:48px 40px}.auth-panel{padding:48px 40px}}

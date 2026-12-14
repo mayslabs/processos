@@ -68,11 +68,11 @@ async function installAuthStub(page, resetError = '') {
     for (const [width, height] of [[1920, 1080], [1024, 768], [768, 1024], [390, 844], [320, 640], [844, 390]]) {
       await page.setViewportSize({ width, height });
       for (const [selector, size] of [
-        ['.auth-input, .auth-heading p, #auth-submit-label', '16px'],
-        ['.auth-label, .auth-remember, .auth-recovery', '14px'],
-        ['#auth-brand-name, #auth-date', '18px'],
-        ['#auth-title', '30px'],
-        ['#auth-greeting', '40px'],
+        ['.auth-input, .auth-heading p, #auth-submit-label', '14px'],
+        ['.auth-label, .auth-remember, .auth-recovery, #auth-error', '13px'],
+        ['#auth-brand-name, #auth-date', '16px'],
+        ['#auth-title', '26px'],
+        ['#auth-greeting', '30px'],
       ]) {
         const sizes = await page.locator(selector).evaluateAll(elements => elements.map(element => getComputedStyle(element).fontSize));
         assert.ok(sizes.length && sizes.every(actual => actual === size), `Incorrect type size for ${selector} at ${width}: ${sizes}`);
