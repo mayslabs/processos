@@ -32,7 +32,15 @@ const server=http.createServer((request,response)=>{
  await page.addStyleTag({content:'*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}'});
  await page.evaluate(()=>{
   currentUserProfile={name:'Mayssa',role:'admin',workspaces:['leticia','pessoal']};
-  currentUser={uid:'qa'};fbReady=false;
+  currentUser={uid:'qa'};fbReady=true;
+  let stored=null;
+  kanbanSync=createKanbanSync({async transaction(update){
+   const next=update(stored);
+   if(next===undefined) return {committed:false};
+   stored=next;
+   return {committed:true};
+  }},setSyncStatus);
+  kanbanSync.observe(stored,true);
   const finance=normalizeFinance({expectations:[{id:'exp',estimatedClientReceipt:'R$ 20.000,00',feePercent:'40%',mySharePercent:'50%',description:'Expectativa'}],expectationsLocked:true,installments:[
    {id:'p1',description:'Parcela 1/12',clientAmount:'R$ 1.621,00',expectedDate:'2026-10-05',feePercent:'40%',mySharePercent:'50%',clientReceived:true,feeReceived:true,myShareReceived:true},
    {id:'p2',description:'Honorários das parcelas 3 e 4',clientAmount:'R$ 3.242,00',expectedDate:'2026-12-05',feePercent:'40%',mySharePercent:'50%',clientReceived:true},
@@ -58,7 +66,7 @@ const server=http.createServer((request,response)=>{
  assert.deepEqual(await page.evaluate(()=>{
   const size=selector=>parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
   return {card:size('.legal-card h4'),benefit:size('.legal-card>p'),financeLabel:size('.legal-money-grid span'),financeDetails:size('.legal-payment-copy p'),myShare:size('.legal-my-share')};
- }),{card:14,benefit:12,financeLabel:13,financeDetails:14,myShare:12});
+ }),{card:14,benefit:12,financeLabel:13,financeDetails:13,myShare:12});
  assert.equal(await page.locator('.legal-card h4').first().evaluate(element=>getComputedStyle(element).fontWeight),'500');
  assert.equal(await page.locator('.legal-header .lucide').count()>0,true);
  assert.equal(await page.locator('.legal-task-list>.legal-task-row').count(),5);
@@ -211,6 +219,18 @@ const server=http.createServer((request,response)=>{
  await page.getByRole('button',{name:'Voltar ao quadro',exact:true}).click();
  for(const width of [320,390,768,1024,1366,1920]){
   await page.setViewportSize({width,height:844});
+  for(const [selector,size] of [
+   ['#topbar-title','26px'],
+   ['#legal-client-subtitle, .legal-overview .legal-section-head span, .legal-task-text strong, .legal-task-meta .legal-task-client, .legal-payment-client, .legal-payment-value>strong','14px'],
+   ['#legal-current-date','15px'],
+   ['.legal-overview .legal-section-head h2','16px'],
+   ['.legal-task-legend, .legal-task-schedule time, .legal-payment-copy p','13px'],
+   ['.legal-task-category, .legal-due-pill, .legal-payment-badge, .legal-overview-finance-summary>summary, .legal-payment-calendar span','12px'],
+   ['.legal-payment-calendar strong','17px'],
+  ]){
+   const sizes=await page.locator(selector).evaluateAll(elements=>elements.map(element=>getComputedStyle(element).fontSize));
+   assert.ok(sizes.length && sizes.every(actual=>actual===size),`Incorrect font size for ${selector} at ${width}: ${sizes}`);
+  }
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Dashboard overflow at '+width);
   assert.equal(await page.evaluate(()=>{
    const brand=document.querySelector('.legal-brand').getBoundingClientRect(),workspace=document.querySelector('.workspace-switcher').getBoundingClientRect();
@@ -260,16 +280,20 @@ const server=http.createServer((request,response)=>{
  await page.evaluate(async()=>{
   const saved=JSON.stringify({schemaVersion:DATA_SCHEMA_VERSION,clients,globalTags,globalTasks});
   loadUserProfile=async()=>({name:'Mayssa QA',email:'qa@example.test',role:'admin',workspaces:['leticia','pessoal']});
-  workspaceRef=()=>({off(){},set(){return Promise.resolve()},on(event,callback){
-    const content=currentWorkspaceId==='leticia'?saved:JSON.stringify({schemaVersion:DATA_SCHEMA_VERSION,clients:[],globalTags:[],globalTasks:[]});
+  window.firebase={database:()=>({ref:()=>({once:async()=>({val:()=>null})})})};
+  workspaceRef=workspace=>({off(){},on(event,callback){
+    const content=workspace==='leticia'?saved:JSON.stringify({schemaVersion:DATA_SCHEMA_VERSION,clients:[],globalTags:[],globalTasks:[]});
     callback({val:()=>content,exists:()=>true});
   }});
   await enterApp({uid:'qa-bootstrap',email:'qa@example.test'});
  });
+ await page.waitForFunction(()=>fbReady && currentWorkspaceId==='leticia');
  assert.equal(await page.locator('.legal-card').count(),6);
  await page.getByRole('button',{name:'Pessoal',exact:true}).click();
+ await page.waitForFunction(()=>fbReady && currentWorkspaceId==='pessoal');
  assert.equal(await page.locator('.legal-card').count(),0);
  await page.getByRole('button',{name:'Letícia',exact:true}).click();
+ await page.waitForFunction(()=>fbReady && currentWorkspaceId==='leticia');
  assert.equal(await page.locator('.legal-card').count(),6);
  await page.evaluate(()=>leaveApp());
  assert.equal(await page.locator('.main').isVisible(),false);
