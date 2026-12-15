@@ -531,7 +531,8 @@ function legalInitializeAuth() {
 }
 
 function initializeLegalLayout() {
-  legalInitializeAuth();
+  if (LEGAL_DEMO_MODE) document.getElementById('auth-view').remove();
+  else legalInitializeAuth();
   document.querySelector('.sidebar').remove();
   document.body.classList.remove('sidebar-collapsed');
   document.querySelector('.topbar').outerHTML = `<header class="legal-header">
@@ -541,7 +542,7 @@ function initializeLegalLayout() {
     <div class="legal-header-actions"><div id="sync-status" role="status"></div>
       <details class="legal-notifications"><summary class="legal-icon-button" title="Compromissos e notificações">${legalIcon('bell')}<span id="legal-notification-count">0</span></summary><div class="legal-notification-popover"><h2>Compromissos</h2><div id="kanban-alerts"></div></div></details>
       <button class="legal-button primary" onclick="openModal()">${legalIcon('plus')}Novo cliente</button>
-      <details class="legal-account"><summary class="legal-avatar" id="legal-account-initials" title="Minha conta">MS</summary><div><strong id="legal-account-name">Mayssa</strong><span id="user-email"></span><button class="legal-button secondary small" onclick="logout()">${legalIcon('log-out')}Sair</button></div></details>
+      <details class="legal-account"><summary class="legal-avatar" id="legal-account-initials" title="Minha conta"></summary><div><strong id="legal-account-name"></strong><span id="user-email"></span>${LEGAL_DEMO_MODE ? '' : `<a class="legal-button secondary small" href="./?demo=1" target="_blank" rel="noopener noreferrer">${legalIcon('external-link')}Abrir demonstração</a><button class="legal-button secondary small" onclick="logout()">${legalIcon('log-out')}Sair</button>`}</div></details>
     </div></header>`;
   document.getElementById('page-kanban').innerHTML = `<div class="legal-page-heading"><div><h1 id="topbar-title">Processos</h1><p id="legal-client-subtitle">0 clientes</p></div><p id="legal-current-date"></p></div>
     <div class="legal-overview"><section class="legal-section" id="legal-tasks-overview"></section><section class="legal-section" id="legal-finance-overview"></section></div>
@@ -603,4 +604,13 @@ setSyncStatus = status => {
 };
 
 initializeLegalLayout();
+if (LEGAL_DEMO_MODE) {
+  const demo = document.createElement('script');
+  demo.src = './legal-demo.js?v=20261215-demo';
+  demo.onerror = () => {
+    document.body.classList.remove('auth-locked');
+    document.getElementById('page-kanban').textContent = 'Não foi possível abrir a demonstração. Recarregue a página.';
+  };
+  document.head.appendChild(demo);
+}
 initFirebase();

@@ -63,6 +63,12 @@ body.legal-redesign{--primary:#4f46e5;--text:#101828;--muted:#667085;--border:#e
 .legal-search input{width:100%;min-width:0;background:none;border:0;outline:0;color:#101828;font-size:14px}
 .legal-search kbd{font:500 12px Poppins,sans-serif;white-space:nowrap;padding:2px 5px;background:#fff;border:1px solid #eaecf0;border-radius:4px}
 .legal-header-actions{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none}
+.legal-demo .legal-account,.legal-demo #sync-status{display:none!important}
+.legal-demo-banner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:8px 32px;background:#eef2ff;border-bottom:1px solid #dbe2fc;color:#344054;font-size:13px}
+.legal-demo-label{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.legal-demo-label>strong{color:#3730a3}
+.legal-demo-label>.lucide{color:#4f46e5}
+@media(max-width:800px){.legal-demo-banner{padding:8px 16px}}
 .legal-redesign #sync-status{width:auto!important;min-width:0!important;height:auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important}
 .legal-sync{display:flex;align-items:center;gap:6px;font-size:13px;color:#667085;white-space:nowrap}
 .legal-sync>span{width:7px;height:7px;background:#f4c76b;border-radius:50%}

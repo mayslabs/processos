@@ -6,11 +6,18 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="app-build" content="2026-12-14-login-fontes-compactas">
+<meta name="app-build" content="2026-12-15-demo-publica">
 <title>Processos Previdenciários</title>
 <script>
+const LEGAL_DEMO_MODE = new URLSearchParams(location.search).get('demo') === '1';
+if (LEGAL_DEMO_MODE) {
+  const policy = document.createElement('meta');
+  policy.httpEquiv = 'Content-Security-Policy';
+  policy.content = "default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'";
+  document.head.appendChild(policy);
+}
 (() => {
-  const build = '2026-12-14-login-fontes-compactas';
+  const build = '2026-12-15-demo-publica';
   if(!/^https?:$/.test(location.protocol)) return;
   const params = new URLSearchParams(location.search);
   if(params.get('build') === build) return;
@@ -2270,10 +2277,6 @@ button.nav-kpi{cursor:pointer}
   </div>
 </div>
 
-<!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="./legal-sync.js?v=1"></script>
 <script src="./legal-task-node.js?v=1"></script>
 <script>
@@ -2694,7 +2697,8 @@ function pendingCount(){
 let internalTaskNodeActive = false, kanbanListenGeneration = 0;
 let fbRef, fbReady = false, kanbanSync = null;
 
-function initFirebase(){
+async function initFirebase(){
+  if(LEGAL_DEMO_MODE) return;
   const configured = Object.values(FIREBASE_CONFIG).every(v => v !== 'COLE_AQUI');
   if(!configured){
     showSetupBanner();
@@ -2703,6 +2707,15 @@ function initFirebase(){
     return;
   }
   try {
+    for(const component of ['app','auth','database']){
+      await new Promise((resolve,reject)=>{
+        const script = document.createElement('script');
+        script.src = `https://www.gstatic.com/firebasejs/10.12.0/firebase-${component}-compat.js`;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
     firebase.initializeApp(FIREBASE_CONFIG);
     auth = firebase.auth();
     const watchAuthState = () => {
@@ -2717,7 +2730,11 @@ function initFirebase(){
         console.error('Não foi possível limitar a sessão ao navegador atual.', e);
         auth.signOut().finally(watchAuthState);
       });
-  } catch(e){ setSyncStatus('error'); console.error(e); }
+  } catch(e){
+    setSyncStatus('error');
+    setAuthError('Não foi possível conectar. Recarregue a página e tente novamente.');
+    console.error(e);
+  }
 }
 
 async function enterApp(user){
@@ -3019,6 +3036,7 @@ function authMessage(err){
 }
 
 function save(){
+  if(LEGAL_DEMO_MODE) return; // Demo edits live only in this page's memory.
   if(!canEdit()){
     setSyncStatus('synced');
     alert('Este acesso é somente leitura. Entre com o usuário admin para alterar dados.');
@@ -5962,9 +5980,9 @@ function tabEtiquetas(c){
   </div>`;
 }
 </script>
-<link rel="stylesheet" href="./legal-ui.css?v=20261214-login-compact">
+<link rel="stylesheet" href="./legal-ui.css?v=20261215-demo">
 <script src="./assets/lucide.min.js"></script>
-<script src="./legal-ui.js?v=20261214-payments"></script>
+<script src="./legal-ui.js?v=20261215-demo"></script>
 </body>
 </html>
 

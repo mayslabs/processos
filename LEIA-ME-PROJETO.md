@@ -74,6 +74,12 @@ Com Playwright instalado no ambiente Node, execute `node tests/legal-ui.test.cjs
 
 Execute tambem `node tests/legal-login.test.cjs` para verificar o layout do login, mostrar/ocultar senha, lembrar e-mail e recuperacao de senha. O teste simula o Firebase e nao envia e-mails reais. As capturas ficam em `legal-login-qa` na pasta temporaria.
 
+## Demonstracao publica
+
+Compartilhe [a demonstracao](https://mayslabs.github.io/processos/?demo=1) para mostrar o sistema sem login. A tela usa somente os exemplos sinteticos de `legal-demo.js`, nao carrega o Firebase e bloqueia conexoes de dados no navegador. As edicoes existem apenas na memoria da pagina e desaparecem ao recarregar ou usar `Restaurar exemplos`.
+
+Com Playwright instalado, `node tests/legal-demo.test.cjs` verifica o isolamento da demo e o fluxo de entrada no ambiente privado.
+
 ## Login e permissoes
 
 O login usa Firebase Authentication com e-mail e senha.
